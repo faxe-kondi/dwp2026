@@ -6,6 +6,7 @@ class PostController
         require_once dirname(__DIR__) . '/support/Auth.php';
         Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
+        require_once dirname(__DIR__) . '/support/AntiBot.php';
         require dirname(__DIR__) . '/helpers/bootstrap.php';
         require_once dirname(__DIR__) . '/models/Post.php';
         require_once dirname(__DIR__) . '/models/Comment.php';
@@ -133,22 +134,26 @@ class PostController
             Auth::requireLogin();
             Csrf::verifyOrFail();
 
-            $submittedComment = $_POST['content'] ?? '';
-            if (!is_string($submittedComment)) {
-                $errors[] = 'Enter a valid comment.';
+            if (!AntiBot::verify('comment')) {
+                $errors[] = 'This comment could not be verified. Please reload the page and try again.';
             } else {
-                $commentText = trim($submittedComment);
-                try {
-                    Comment::create((int) $realRow['id'], (int) Auth::user()['id'], $commentText);
-                    header('Location: index.php?route=post&id=' . (int) $realRow['id'] . '&comment=added#comments');
-                    exit;
-                } catch (InvalidArgumentException $e) {
-                    $errors[] = $e->getMessage();
-                } catch (RateLimitException $e) {
-                    $errors[] = $e->getMessage();
-                } catch (PDOException $e) {
-                    error_log('Comment creation failed: ' . $e->getMessage());
-                    $errors[] = 'Something went wrong posting your comment. Please try again.';
+                $submittedComment = $_POST['content'] ?? '';
+                if (!is_string($submittedComment)) {
+                    $errors[] = 'Enter a valid comment.';
+                } else {
+                    $commentText = trim($submittedComment);
+                    try {
+                        Comment::create((int) $realRow['id'], (int) Auth::user()['id'], $commentText);
+                        header('Location: index.php?route=post&id=' . (int) $realRow['id'] . '&comment=added#comments');
+                        exit;
+                    } catch (InvalidArgumentException $e) {
+                        $errors[] = $e->getMessage();
+                    } catch (RateLimitException $e) {
+                        $errors[] = $e->getMessage();
+                    } catch (PDOException $e) {
+                        error_log('Comment creation failed: ' . $e->getMessage());
+                        $errors[] = 'Something went wrong posting your comment. Please try again.';
+                    }
                 }
             }
         }

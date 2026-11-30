@@ -176,6 +176,7 @@ View::render('layout/header', get_defined_vars());
           <?php if (Auth::check()): ?>
             <form class="comment-form" method="post" action="index.php?route=post&amp;id=<?= $post['id']; ?>#comments">
               <?= Csrf::field(); ?>
+              <?= AntiBot::field('comment'); ?>
               <input type="hidden" name="action" value="comment">
               <label class="sr-only" for="commentContent">Add a comment</label>
               <textarea id="commentContent" name="content" rows="3" maxlength="500" required placeholder="Add a comment..."><?= htmlspecialchars($commentText); ?></textarea>
