@@ -35,18 +35,6 @@ jobs:
             **/.git*/**
             **/.github/**
             **/node_modules/**
-            **/db.php
-            db.php
-            **/.env
-            **/.env.*
-            .env
-            .env.*
-            **/*.sql
-            *.sql
-            README*
-            **/README*
-            uploads/**
-            **/uploads/**
 
           dangerous-clean-slate: false
           log-level: standard

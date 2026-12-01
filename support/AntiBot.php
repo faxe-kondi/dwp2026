@@ -4,12 +4,11 @@ class AntiBot
     private const MINIMUM_FORM_AGE = 2;
     private const TOKEN_LIFETIME = 1800;
     private const MAX_ACTIVE_TOKENS = 5;
-    private const FRIENDLY_CAPTCHA_SITE_KEY = 'FRIENDLY_CAPTCHA_SITE_KEY';
-    private const FRIENDLY_CAPTCHA_API_KEY = 'FRIENDLY_CAPTCHA_API_KEY';
     private const FRIENDLY_CAPTCHA_VERIFY_URL = 'https://global.frcapi.com/api/v2/captcha/siteverify';
 
     public static function field(string $form): string
     {
+        $config = self::friendlyCaptchaConfig();
         $now = time();
         $tokens = $_SESSION['anti_bot_tokens'] ?? [];
         if (!is_array($tokens)) {
@@ -40,7 +39,7 @@ class AntiBot
         return '<input type="hidden" name="_anti_bot_token" value="'
             . htmlspecialchars($token, ENT_QUOTES, 'UTF-8')
             . '"><div class="anti-bot-field anti-bot-invisible" aria-hidden="true"><div class="anti-bot-captcha"><div class="frc-captcha" data-start="auto" data-sitekey="'
-            . htmlspecialchars(self::FRIENDLY_CAPTCHA_SITE_KEY, ENT_QUOTES, 'UTF-8')
+            . htmlspecialchars($config['site_key'], ENT_QUOTES, 'UTF-8')
             . '"></div></div>'
             . '</div>'
             . '<script type="module" src="https://cdn.jsdelivr.net/npm/@friendlycaptcha/sdk@1.1.5/site.min.js" async defer></script>'
@@ -85,9 +84,10 @@ class AntiBot
 
     private static function verifyFriendlyCaptcha(string $response): bool
     {
+        $config = self::friendlyCaptchaConfig();
         if (
-            self::FRIENDLY_CAPTCHA_SITE_KEY === 'FRIENDLY_CAPTCHA_SITE_KEY'
-            || self::FRIENDLY_CAPTCHA_API_KEY === 'FRIENDLY_CAPTCHA_API_KEY'
+            $config['site_key'] === 'FRIENDLY_CAPTCHA_SITE_KEY'
+            || $config['api_key'] === 'FRIENDLY_CAPTCHA_API_KEY'
         ) {
             error_log('Friendly Captcha credentials are not configured.');
             return false;
@@ -100,7 +100,7 @@ class AntiBot
 
         $requestBody = json_encode([
             'response' => $response,
-            'sitekey' => self::FRIENDLY_CAPTCHA_SITE_KEY,
+            'sitekey' => $config['site_key'],
         ]);
         if (!is_string($requestBody)) {
             error_log('Friendly Captcha request could not be encoded.');
@@ -118,7 +118,7 @@ class AntiBot
             CURLOPT_POSTFIELDS => $requestBody,
             CURLOPT_HTTPHEADER => [
                 'Content-Type: application/json',
-                'X-API-Key: ' . self::FRIENDLY_CAPTCHA_API_KEY,
+                'X-API-Key: ' . $config['api_key'],
             ],
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 5,
@@ -151,5 +151,22 @@ class AntiBot
         }
 
         return isset($verification->success) && $verification->success === true;
+    }
+
+    private static function friendlyCaptchaConfig(): array
+    {
+        $config = require __DIR__ . '/FriendlyCaptchaConfig.php';
+        if (
+            !is_array($config)
+            || !isset($config['site_key'], $config['api_key'])
+            || !is_string($config['site_key'])
+            || !is_string($config['api_key'])
+        ) {
+            throw new UnexpectedValueException(
+                'FriendlyCaptchaConfig.php must return string site_key and api_key values.'
+            );
+        }
+
+        return $config;
     }
 }
