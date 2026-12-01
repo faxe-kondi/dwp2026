@@ -35,6 +35,9 @@ jobs:
             **/.git*/**
             **/.github/**
             **/node_modules/**
-
+            **/db.php
+            **/FriendlyCaptchaConfig.php
+            **/uploads/**
+            
           dangerous-clean-slate: false
           log-level: standard
