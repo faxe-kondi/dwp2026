@@ -17,14 +17,14 @@ class UploadController
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Csrf::verifyOrFail();
 
-            if (!AntiBot::verify('post_upload')) {
-                $errors[] = 'This post could not be verified. Please reload the page and try again.';
-            } else {
-                $submittedTitle = $_POST['title'] ?? '';
-                $title = is_string($submittedTitle) ? trim($submittedTitle) : '';
-                $submittedCaption = $_POST['caption'] ?? '';
-                $caption = is_string($submittedCaption) ? trim($submittedCaption) : '';
+            $submittedTitle = $_POST['title'] ?? '';
+            $title = is_string($submittedTitle) ? trim($submittedTitle) : '';
+            $submittedCaption = $_POST['caption'] ?? '';
+            $caption = is_string($submittedCaption) ? trim($submittedCaption) : '';
 
+            if (!AntiBot::verify('post_upload')) {
+                $errors[] = 'We could not verify your request. Please try again.';
+            } else {
                 try {
                     $postId = PostService::createPost(
                         (int) Auth::user()['id'],

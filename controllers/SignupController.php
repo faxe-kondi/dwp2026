@@ -6,6 +6,7 @@ class SignupController
         require_once dirname(__DIR__) . '/support/Auth.php';
         Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
+        require_once dirname(__DIR__) . '/support/AntiBot.php';
         require_once dirname(__DIR__) . '/models/User.php';
 
         $errors = [];
@@ -13,6 +14,10 @@ class SignupController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Csrf::verifyOrFail();
+
+            if (!AntiBot::verify('signup')) {
+                $errors[] = 'We could not verify your request. Please try again.';
+            }
 
             $username = trim($_POST['username'] ?? '');
             $email    = trim($_POST['email'] ?? '');

@@ -11,7 +11,6 @@ View::render('layout/header', get_defined_vars());
   <?php if (!empty($errors)): ?><div class="form-errors"><ul><?php foreach ($errors as $err): ?><li><?= htmlspecialchars($err); ?></li><?php endforeach; ?></ul></div><?php endif; ?>
   <form method="post" action="index.php?route=upload" enctype="multipart/form-data" class="upload-layout">
     <?= Csrf::field(); ?>
-    <?= AntiBot::field('post_upload'); ?>
     <div class="upload-photo"><div class="field"><div class="dropzone" id="dropzone">
       <img id="dropzonePreview" alt="Selected photo preview" hidden><div class="icon">&#8593;</div>
       <h3>Drag a photo here, or click to browse</h3>
@@ -22,6 +21,7 @@ View::render('layout/header', get_defined_vars());
       <div class="field"><label for="title">Title</label><input type="text" id="title" name="title" maxlength="150" required placeholder="Give your post a title..." value="<?= htmlspecialchars($title); ?>"><p class="field-hint">Up to 150 characters. Required.</p></div>
       <div class="field"><label for="caption">Caption</label><textarea id="caption" name="caption" rows="6" maxlength="750" placeholder="Tell the story behind the fit..."><?= htmlspecialchars($caption); ?></textarea><p class="field-hint">Up to 750 characters. Optional.</p></div>
       <button type="submit" class="btn btn-solid" style="width:100%; justify-content:center; padding:16px;">Drop it</button>
+      <?= AntiBot::field('post_upload'); ?>
     </div>
   </form>
 </div></section>

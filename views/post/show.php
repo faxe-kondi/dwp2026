@@ -176,13 +176,17 @@ View::render('layout/header', get_defined_vars());
           <?php if (Auth::check()): ?>
             <form class="comment-form" method="post" action="index.php?route=post&amp;id=<?= $post['id']; ?>#comments">
               <?= Csrf::field(); ?>
-              <?= AntiBot::field('comment'); ?>
               <input type="hidden" name="action" value="comment">
-              <label class="sr-only" for="commentContent">Add a comment</label>
-              <textarea id="commentContent" name="content" rows="3" maxlength="500" required placeholder="Add a comment..."><?= htmlspecialchars($commentText); ?></textarea>
-              <button type="submit" class="btn btn-solid">Post</button>
+              <div class="comment-form-row">
+                <div class="comment-text-field">
+                  <label class="sr-only" for="commentContent">Add a comment</label>
+                  <textarea id="commentContent" name="content" rows="3" maxlength="500" required placeholder="Add a comment..."><?= htmlspecialchars($commentText); ?></textarea>
+                  <p class="field-hint">Up to 500 characters.</p>
+                </div>
+                <button type="submit" class="btn btn-solid">Post</button>
+              </div>
+              <?= AntiBot::field('comment'); ?>
             </form>
-            <p class="field-hint" style="margin-top:8px;">Up to 500 characters.</p>
           <?php else: ?>
             <p class="field-hint"><a href="index.php?route=login">Log in</a> to leave a comment.</p>
           <?php endif; ?>

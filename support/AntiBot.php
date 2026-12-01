@@ -4,6 +4,9 @@ class AntiBot
     private const MINIMUM_FORM_AGE = 2;
     private const TOKEN_LIFETIME = 1800;
     private const MAX_ACTIVE_TOKENS = 5;
+    private const FRIENDLY_CAPTCHA_SITE_KEY = 'FRIENDLY_CAPTCHA_SITE_KEY';
+    private const FRIENDLY_CAPTCHA_API_KEY = 'FRIENDLY_CAPTCHA_API_KEY';
+    private const FRIENDLY_CAPTCHA_VERIFY_URL = 'https://global.frcapi.com/api/v2/captcha/siteverify';
 
     public static function field(string $form): string
     {
@@ -36,7 +39,12 @@ class AntiBot
 
         return '<input type="hidden" name="_anti_bot_token" value="'
             . htmlspecialchars($token, ENT_QUOTES, 'UTF-8')
-            . '">'
+            . '"><div class="anti-bot-field anti-bot-invisible" aria-hidden="true"><div class="anti-bot-captcha"><div class="frc-captcha" data-start="auto" data-sitekey="'
+            . htmlspecialchars(self::FRIENDLY_CAPTCHA_SITE_KEY, ENT_QUOTES, 'UTF-8')
+            . '"></div></div>'
+            . '</div>'
+            . '<script type="module" src="https://cdn.jsdelivr.net/npm/@friendlycaptcha/sdk@1.1.5/site.min.js" async defer></script>'
+            . '<script nomodule src="https://cdn.jsdelivr.net/npm/@friendlycaptcha/sdk@1.1.5/site.compat.min.js" async defer></script>'
             . '<div class="anti-bot-trap" aria-hidden="true">'
             . '<label for="_anti_bot_website">Leave this field empty</label>'
             . '<input type="text" id="_anti_bot_website" name="_anti_bot_website" value="" tabindex="-1" autocomplete="off">'
@@ -47,12 +55,16 @@ class AntiBot
     {
         $token = $_POST['_anti_bot_token'] ?? null;
         $honeypot = $_POST['_anti_bot_website'] ?? null;
+        $captchaResponse = $_POST['frc-captcha-response'] ?? null;
         $tokens = $_SESSION['anti_bot_tokens'] ?? [];
 
         if (
             !is_string($token)
             || !is_string($honeypot)
             || $honeypot !== ''
+            || !is_string($captchaResponse)
+            || $captchaResponse === ''
+            || strlen($captchaResponse) > 16384
             || !is_array($tokens)
             || !isset($tokens[$form])
             || !is_array($tokens[$form])
@@ -66,6 +78,78 @@ class AntiBot
         unset($_SESSION['anti_bot_tokens'][$form][$token]);
         $elapsed = time() - $issuedAt;
 
-        return $elapsed >= self::MINIMUM_FORM_AGE && $elapsed <= self::TOKEN_LIFETIME;
+        return $elapsed >= self::MINIMUM_FORM_AGE
+            && $elapsed <= self::TOKEN_LIFETIME
+            && self::verifyFriendlyCaptcha($captchaResponse);
+    }
+
+    private static function verifyFriendlyCaptcha(string $response): bool
+    {
+        if (
+            self::FRIENDLY_CAPTCHA_SITE_KEY === 'FRIENDLY_CAPTCHA_SITE_KEY'
+            || self::FRIENDLY_CAPTCHA_API_KEY === 'FRIENDLY_CAPTCHA_API_KEY'
+        ) {
+            error_log('Friendly Captcha credentials are not configured.');
+            return false;
+        }
+
+        if (!function_exists('curl_init')) {
+            error_log('Friendly Captcha verification requires the PHP cURL extension.');
+            return false;
+        }
+
+        $requestBody = json_encode([
+            'response' => $response,
+            'sitekey' => self::FRIENDLY_CAPTCHA_SITE_KEY,
+        ]);
+        if (!is_string($requestBody)) {
+            error_log('Friendly Captcha request could not be encoded.');
+            return false;
+        }
+
+        $curl = curl_init(self::FRIENDLY_CAPTCHA_VERIFY_URL);
+        if ($curl === false) {
+            error_log('Friendly Captcha verification request could not be initialized.');
+            return false;
+        }
+
+        $configured = curl_setopt_array($curl, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $requestBody,
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json',
+                'X-API-Key: ' . self::FRIENDLY_CAPTCHA_API_KEY,
+            ],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 10,
+        ]);
+        if (!$configured) {
+            error_log('Friendly Captcha verification request could not be configured.');
+            curl_close($curl);
+            return false;
+        }
+
+        $body = curl_exec($curl);
+        $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        if ($body === false) {
+            error_log('Friendly Captcha verification request failed: ' . curl_error($curl));
+            curl_close($curl);
+            return false;
+        }
+        curl_close($curl);
+
+        if ($status !== 200) {
+            error_log('Friendly Captcha verification returned HTTP status ' . $status . '.');
+            return false;
+        }
+
+        $verification = json_decode($body);
+        if (!is_object($verification) || json_last_error() !== JSON_ERROR_NONE) {
+            error_log('Friendly Captcha verification returned an invalid response.');
+            return false;
+        }
+
+        return isset($verification->success) && $verification->success === true;
     }
 }

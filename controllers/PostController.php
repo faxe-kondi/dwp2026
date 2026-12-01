@@ -134,14 +134,17 @@ class PostController
             Auth::requireLogin();
             Csrf::verifyOrFail();
 
+            $submittedComment = $_POST['content'] ?? '';
+            if (is_string($submittedComment)) {
+                $commentText = trim($submittedComment);
+            }
+
             if (!AntiBot::verify('comment')) {
-                $errors[] = 'This comment could not be verified. Please reload the page and try again.';
+                $errors[] = 'We could not verify your request. Please try again.';
             } else {
-                $submittedComment = $_POST['content'] ?? '';
                 if (!is_string($submittedComment)) {
                     $errors[] = 'Enter a valid comment.';
                 } else {
-                    $commentText = trim($submittedComment);
                     try {
                         Comment::create((int) $realRow['id'], (int) Auth::user()['id'], $commentText);
                         header('Location: index.php?route=post&id=' . (int) $realRow['id'] . '&comment=added#comments');
