@@ -76,8 +76,14 @@ class User
             'SELECT users.id, users.username, users.bio, users.avatar, users.created_at,
                     EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
                     roles.name AS role,
-                    (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS follower_count,
-                    (SELECT COUNT(*) FROM follows WHERE follows.follower_id = users.id) AS following_count
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS follower_count,
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.follower_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS following_count
              FROM users
              JOIN roles ON roles.id = users.role_id
              WHERE users.id = ?
@@ -95,8 +101,14 @@ class User
             'SELECT users.id, users.username, users.bio, users.avatar, users.created_at,
                     EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
                     roles.name AS role,
-                    (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS follower_count,
-                    (SELECT COUNT(*) FROM follows WHERE follows.follower_id = users.id) AS following_count
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS follower_count,
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.follower_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS following_count
              FROM users
              JOIN roles ON roles.id = users.role_id
              WHERE users.username = ?
@@ -112,8 +124,14 @@ class User
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT
-                (SELECT COUNT(*) FROM follows WHERE following_id = ?) AS follower_count,
-                (SELECT COUNT(*) FROM follows WHERE follower_id = ?) AS following_count'
+                (SELECT COUNT(*) FROM follows
+                 WHERE following_id = ?
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS follower_count,
+                (SELECT COUNT(*) FROM follows
+                 WHERE follower_id = ?
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS following_count'
         );
         $stmt->execute([$userId, $userId]);
         $counts = $stmt->fetch();
@@ -138,8 +156,13 @@ class User
         $pdo = Database::connect();
         $searchTerm = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         $sql = 'SELECT users.id, users.username, users.bio, users.avatar,
-                       (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                       (SELECT COUNT(*) FROM follows AS followers WHERE followers.following_id = users.id) AS followers
+                       (SELECT COUNT(*) FROM posts
+                        WHERE posts.user_id = users.id
+                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                       (SELECT COUNT(*) FROM follows AS followers
+                        WHERE followers.following_id = users.id
+                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.follower_id)
+                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.following_id)) AS followers
                 FROM users
                 WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)
                   AND users.username LIKE ? ESCAPE \'!\'';
@@ -192,7 +215,11 @@ class User
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
-            'SELECT 1 FROM follows WHERE follower_id = ? AND following_id = ? LIMIT 1'
+            'SELECT 1 FROM follows
+             WHERE follower_id = ? AND following_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)
+             LIMIT 1'
         );
         $stmt->execute([$followerId, $followingId]);
         return (bool) $stmt->fetchColumn();
@@ -203,11 +230,18 @@ class User
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar,
-                    (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                    (SELECT COUNT(*) FROM follows AS followers WHERE followers.following_id = users.id) AS followers
+                    (SELECT COUNT(*) FROM posts
+                     WHERE posts.user_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                    (SELECT COUNT(*) FROM follows AS followers
+                     WHERE followers.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.following_id)) AS followers
              FROM follows
              JOIN users ON users.id = follows.following_id
              WHERE follows.follower_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)
              ORDER BY follows.created_at DESC, users.username ASC'
         );
         $stmt->execute([$followerId]);
@@ -219,8 +253,13 @@ class User
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar,
-                    (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                    (SELECT COUNT(*) FROM follows AS followers WHERE followers.following_id = users.id) AS followers
+                    (SELECT COUNT(*) FROM posts
+                     WHERE posts.user_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                    (SELECT COUNT(*) FROM follows AS followers
+                     WHERE followers.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.following_id)) AS followers
              FROM blocks
              JOIN users ON users.id = blocks.blocked_id
              WHERE blocks.blocker_id = ?
@@ -288,8 +327,14 @@ class User
         }
 
         $pdo = Database::connect();
-        $stmt = $pdo->prepare('SELECT id FROM users WHERE id = ? LIMIT 1');
-        $stmt->execute([$followingId]);
+        $stmt = $pdo->prepare(
+            'SELECT id FROM users
+             WHERE id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = ?)
+             LIMIT 1'
+        );
+        $stmt->execute([$followingId, $followerId]);
         if (!$stmt->fetchColumn()) {
             return null;
         }

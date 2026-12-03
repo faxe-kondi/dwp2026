@@ -25,7 +25,7 @@ if (!isset($profile_tab)) { $profile_tab = 'posts'; }
           data-blocked="true"
           data-unblock-label="@<?= htmlspecialchars($profile['username']); ?>"
         >Unblock</button>
-      <?php elseif (Auth::check() && !$blockState['blocked_viewer']): ?>
+      <?php elseif (Auth::check() && !$blockState['blocked_viewer'] && empty($viewer['is_banned'])): ?>
         <button
           type="button"
           class="btn follow-btn<?= $isFollowingProfile ? ' following' : ''; ?>"

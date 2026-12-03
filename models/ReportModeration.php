@@ -84,8 +84,13 @@ class ReportModeration
         $selectSql = match ($category) {
             'users' => 'SELECT users.id, users.username, users.avatar, users.bio,
                                user_bans.user_id IS NOT NULL AS is_banned, roles.name AS role,
-                               (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                               (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS followers,
+                               (SELECT COUNT(*) FROM posts
+                                WHERE posts.user_id = users.id
+                                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                               (SELECT COUNT(*) FROM follows
+                                WHERE follows.following_id = users.id
+                                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS followers,
                                COUNT(reports.id) AS report_count,
                                GROUP_CONCAT(DISTINCT report_reasons.name ORDER BY report_reasons.name SEPARATOR \', \') AS reasons,
                                MAX(reports.created_at) AS latest_report

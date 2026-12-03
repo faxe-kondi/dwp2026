@@ -136,8 +136,11 @@ class Comment
             'SELECT comments.id, comments.user_id, comments.content, comments.created_at,
                     users.username, users.avatar
              FROM comments
+             JOIN posts ON posts.id = comments.post_id
              JOIN users ON users.id = comments.user_id
              WHERE comments.post_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
              ORDER BY comments.created_at ASC, comments.id ASC'
         );
         $stmt->execute([$postId]);

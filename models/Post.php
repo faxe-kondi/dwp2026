@@ -69,7 +69,9 @@ class Post
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
                     (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    (SELECT COUNT(*) FROM comments
+                     WHERE comments.post_id = posts.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
                     EXISTS (
                         SELECT 1 FROM likes
                         WHERE likes.post_id = posts.id AND likes.user_id = ?
@@ -77,6 +79,7 @@ class Post
              FROM posts
              JOIN users ON users.id = posts.user_id
              WHERE posts.id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
              LIMIT 1'
         );
         $stmt->execute([$viewerId ?? 0, $id]);
@@ -92,11 +95,14 @@ class Post
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
                     (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    (SELECT COUNT(*) FROM comments
+                     WHERE comments.post_id = posts.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
                     0 AS liked_by_viewer
              FROM posts
              JOIN users ON users.id = posts.user_id
              WHERE posts.user_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
              ORDER BY (posts.profile_pinned_at IS NULL) ASC, posts.profile_pinned_at DESC, posts.created_at DESC'
         );
         $stmt->execute([$userId]);
@@ -120,7 +126,9 @@ class Post
                        posts.front_pinned_at, posts.profile_pinned_at,
                        users.username, users.avatar,
                        (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                       (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                       (SELECT COUNT(*) FROM comments
+                        WHERE comments.post_id = posts.id
+                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
                        EXISTS (
                            SELECT 1 FROM likes
                            WHERE likes.post_id = posts.id AND likes.user_id = ?
@@ -183,12 +191,15 @@ class Post
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
                     (SELECT COUNT(*) FROM likes AS all_likes WHERE all_likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    (SELECT COUNT(*) FROM comments
+                     WHERE comments.post_id = posts.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
                     1 AS liked_by_viewer
              FROM likes
              JOIN posts ON posts.id = likes.post_id
              JOIN users ON users.id = posts.user_id
              WHERE likes.user_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
                AND NOT EXISTS (
                     SELECT 1 FROM blocks
                     WHERE (blocks.blocker_id = ? AND blocks.blocked_id = posts.user_id)
@@ -226,10 +237,11 @@ class Post
     public static function countAll(?int $viewerId = null): int
     {
         $pdo = Database::connect();
-        $sql = 'SELECT COUNT(*) FROM posts';
+        $sql = 'SELECT COUNT(*) FROM posts
+                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)';
         if ($viewerId !== null) {
             $sql .= '
-                WHERE NOT EXISTS (
+                AND NOT EXISTS (
                     SELECT 1 FROM blocks
                     WHERE (blocks.blocker_id = ? AND blocks.blocked_id = posts.user_id)
                        OR (blocks.blocker_id = posts.user_id AND blocks.blocked_id = ?)
@@ -303,23 +315,27 @@ class Post
         }
 
         $params = [$viewerId ?? 0];
+        $filters = [
+            'NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)',
+        ];
         if ($viewerId !== null) {
-            $filter = 'NOT EXISTS (
+            $filters[] = 'NOT EXISTS (
                 SELECT 1 FROM blocks
                 WHERE (blocks.blocker_id = ? AND blocks.blocked_id = posts.user_id)
                    OR (blocks.blocker_id = posts.user_id AND blocks.blocked_id = ?)
             )';
-            $orderPosition = stripos($feedSql, 'ORDER BY');
-            if ($orderPosition === false) {
-                throw new LogicException('Feed SQL must include an ORDER BY clause.');
-            }
-
-            $beforeOrder = substr($feedSql, 0, $orderPosition);
-            $separator = preg_match('/^\s*WHERE\b/i', $beforeOrder) ? ' AND ' : ' WHERE ';
-            $feedSql = $beforeOrder . $separator . $filter . ' ' . substr($feedSql, $orderPosition);
             $params[] = $viewerId;
             $params[] = $viewerId;
         }
+
+        $orderPosition = stripos($feedSql, 'ORDER BY');
+        if ($orderPosition === false) {
+            throw new LogicException('Feed SQL must include an ORDER BY clause.');
+        }
+        $beforeOrder = substr($feedSql, 0, $orderPosition);
+        $separator = preg_match('/^\s*WHERE\b/i', $beforeOrder) ? ' AND ' : ' WHERE ';
+        $feedSql = $beforeOrder . $separator . implode(' AND ', $filters) . ' '
+            . substr($feedSql, $orderPosition);
 
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
@@ -328,7 +344,9 @@ class Post
                     users.username, users.avatar,
                     ' . ($includeHotLikes ? 'recent_likes.hot_likes' : '0') . ' AS hot_likes,
                     (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    (SELECT COUNT(*) FROM comments
+                     WHERE comments.post_id = posts.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
                     EXISTS (
                         SELECT 1 FROM likes
                         WHERE likes.post_id = posts.id AND likes.user_id = ?
