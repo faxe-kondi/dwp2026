@@ -128,7 +128,7 @@ class Post
                 FROM posts
                 JOIN users ON users.id = posts.user_id
                 WHERE (posts.title LIKE ? ESCAPE \'!\' OR posts.caption LIKE ? ESCAPE \'!\')
-                  AND users.is_banned = 0';
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)';
         $params = [$viewerId ?? 0, $searchTerm, $searchTerm];
 
         if ($viewerId !== null) {
@@ -156,7 +156,7 @@ class Post
                 FROM posts
                 JOIN users ON users.id = posts.user_id
                 WHERE (posts.title LIKE ? ESCAPE \'!\' OR posts.caption LIKE ? ESCAPE \'!\')
-                  AND users.is_banned = 0';
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)';
         $params = [$searchTerm, $searchTerm];
 
         if ($viewerId !== null) {

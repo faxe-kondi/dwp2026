@@ -25,8 +25,8 @@ class Comment
                 JOIN users AS post_users ON post_users.id = posts.user_id
                 JOIN users AS comment_users ON comment_users.id = comments.user_id
                 WHERE comments.content LIKE ? ESCAPE \'!\'
-                  AND post_users.is_banned = 0
-                  AND comment_users.is_banned = 0';
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = post_users.id)
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comment_users.id)';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {
@@ -56,8 +56,8 @@ class Comment
                 JOIN users AS post_users ON post_users.id = posts.user_id
                 JOIN users AS comment_users ON comment_users.id = comments.user_id
                 WHERE comments.content LIKE ? ESCAPE \'!\'
-                  AND post_users.is_banned = 0
-                  AND comment_users.is_banned = 0';
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = post_users.id)
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comment_users.id)';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {

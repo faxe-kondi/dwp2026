@@ -7,9 +7,10 @@ class User
     {
         $stmt = Database::connect()->prepare(
             'SELECT users.id, users.username, users.password_hash, roles.name AS role,
-                    users.is_banned, users.ban_reason
+                    user_bans.user_id IS NOT NULL AS is_banned, user_bans.reason AS ban_reason
              FROM users
              JOIN roles ON roles.id = users.role_id
+             LEFT JOIN user_bans ON user_bans.user_id = users.id
              WHERE users.username = ? OR users.email = ?
              LIMIT 1'
         );
@@ -73,7 +74,8 @@ class User
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar, users.created_at,
-                    users.is_banned, roles.name AS role,
+                    EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
+                    roles.name AS role,
                     (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS follower_count,
                     (SELECT COUNT(*) FROM follows WHERE follows.follower_id = users.id) AS following_count
              FROM users
@@ -91,7 +93,8 @@ class User
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar, users.created_at,
-                    users.is_banned, roles.name AS role,
+                    EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
+                    roles.name AS role,
                     (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS follower_count,
                     (SELECT COUNT(*) FROM follows WHERE follows.follower_id = users.id) AS following_count
              FROM users
@@ -138,7 +141,8 @@ class User
                        (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
                        (SELECT COUNT(*) FROM follows AS followers WHERE followers.following_id = users.id) AS followers
                 FROM users
-                WHERE users.is_banned = 0 AND users.username LIKE ? ESCAPE \'!\'';
+                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)
+                  AND users.username LIKE ? ESCAPE \'!\'';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {
@@ -164,7 +168,8 @@ class User
         $searchTerm = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         $sql = 'SELECT COUNT(*)
                 FROM users
-                WHERE users.is_banned = 0 AND users.username LIKE ? ESCAPE \'!\'';
+                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)
+                  AND users.username LIKE ? ESCAPE \'!\'';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {

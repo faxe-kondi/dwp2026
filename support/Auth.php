@@ -17,7 +17,9 @@ class Auth
 
         if (!empty($_SESSION['user_id'])) {
             $stmt = Database::connect()->prepare(
-                'SELECT users.id, users.username, users.is_banned, roles.name AS role
+                'SELECT users.id, users.username,
+                        EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
+                        roles.name AS role
                  FROM users
                  JOIN roles ON roles.id = users.role_id
                  WHERE users.id = ?

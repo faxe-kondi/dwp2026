@@ -20,11 +20,15 @@ CREATE TABLE users (
     bio             TEXT         NULL,
     avatar          VARCHAR(255) NOT NULL DEFAULT 'default.png',
     role_id         INT          NOT NULL DEFAULT 1,
-    is_banned       BOOLEAN      NOT NULL DEFAULT 0,
-    ban_reason      VARCHAR(255) NULL,
-    banned_at       DATETIME     NULL,
     created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (role_id) REFERENCES roles(id)
+);
+
+CREATE TABLE user_bans (
+    user_id    INT          NOT NULL PRIMARY KEY,
+    reason     VARCHAR(255) NULL,
+    banned_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE TABLE posts (

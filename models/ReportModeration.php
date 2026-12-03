@@ -82,7 +82,8 @@ class ReportModeration
         $total = (int) $countStmt->fetchColumn();
 
         $selectSql = match ($category) {
-            'users' => 'SELECT users.id, users.username, users.avatar, users.bio, users.is_banned, roles.name AS role,
+            'users' => 'SELECT users.id, users.username, users.avatar, users.bio,
+                               user_bans.user_id IS NOT NULL AS is_banned, roles.name AS role,
                                (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
                                (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS followers,
                                COUNT(reports.id) AS report_count,
@@ -92,8 +93,9 @@ class ReportModeration
                         JOIN report_reasons ON report_reasons.id = reports.reason_id
                         JOIN users ON users.id = reports.target_user_id
                         JOIN roles ON roles.id = users.role_id
+                        LEFT JOIN user_bans ON user_bans.user_id = users.id
                         WHERE reports.target_user_id IS NOT NULL
-                        GROUP BY users.id, users.username, users.is_banned, roles.name
+                        GROUP BY users.id, users.username, user_bans.user_id, roles.name
                         HAVING COUNT(reports.id) >= ?
                         ORDER BY report_count DESC, latest_report DESC',
             'posts' => 'SELECT posts.id, posts.filename, posts.title, posts.caption, posts.created_at,
@@ -146,8 +148,12 @@ class ReportModeration
         $targetColumn = self::MODERATION_CATEGORIES[$category];
         $pdo = Database::connect();
         $subjectSql = match ($category) {
-            'users' => 'SELECT users.id, users.username, users.avatar, users.bio, users.is_banned, roles.name AS role
-                        FROM users JOIN roles ON roles.id = users.role_id WHERE users.id = ?',
+            'users' => 'SELECT users.id, users.username, users.avatar, users.bio,
+                               user_bans.user_id IS NOT NULL AS is_banned, roles.name AS role
+                        FROM users
+                        JOIN roles ON roles.id = users.role_id
+                        LEFT JOIN user_bans ON user_bans.user_id = users.id
+                        WHERE users.id = ?',
             'posts' => 'SELECT posts.id, posts.filename, posts.title, posts.caption, posts.created_at,
                                posts.front_pinned_at, posts.profile_pinned_at, users.id AS user_id,
                                users.username, users.avatar,
@@ -229,7 +235,7 @@ class ReportModeration
             $filename = null;
             if ($category === 'users') {
                 $stmt = $pdo->prepare(
-                    'SELECT users.id, users.is_banned, roles.name AS role
+                    'SELECT users.id, roles.name AS role
                      FROM users
                      JOIN roles ON roles.id = users.role_id
                      WHERE users.id = ?
@@ -274,13 +280,11 @@ class ReportModeration
 
             if ($category === 'users' && $action === 'ban') {
                 $stmt = $pdo->prepare(
-                    'UPDATE users
-                     SET is_banned = 1,
-                         ban_reason = COALESCE(?, ban_reason),
-                         banned_at = COALESCE(banned_at, CURRENT_TIMESTAMP)
-                     WHERE id = ?'
+                    'INSERT INTO user_bans (user_id, reason)
+                     VALUES (?, ?)
+                     ON DUPLICATE KEY UPDATE reason = COALESCE(VALUES(reason), reason)'
                 );
-                $stmt->execute([$reason !== '' ? $reason : null, $subjectId]);
+                $stmt->execute([$subjectId, $reason !== '' ? $reason : null]);
             }
 
             $stmt = $pdo->prepare(
