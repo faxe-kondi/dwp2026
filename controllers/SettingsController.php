@@ -47,7 +47,8 @@ class SettingsController
 
             if (empty($errors)) {
                 try {
-                    $profileUpdate = ProfileService::updateProfile(
+                    $profileService = new ProfileService();
+                    $profileUpdate = $profileService->updateProfile(
                         (int) $viewer['id'],
                         $username,
                         $bio !== '' ? $bio : null,

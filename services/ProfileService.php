@@ -67,7 +67,7 @@ class ProfileService
         return '';
     }
 
-    public static function updateProfile(
+    public function updateProfile(
         int $userId,
         string $username,
         ?string $bio,

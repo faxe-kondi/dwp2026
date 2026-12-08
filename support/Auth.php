@@ -3,15 +3,20 @@ require_once __DIR__ . '/Session.php';
 require_once __DIR__ . '/../db.php';
 class Auth
 {
-    private static ?array $currentUser = null;
-    private static bool $booted = false;
+    private ?array $currentUser = null;
+    private bool $booted = false;
 
-    public static function boot(): void
+    public function __construct()
     {
-        if (self::$booted) {
+        $this->boot();
+    }
+
+    public function boot(): void
+    {
+        if ($this->booted) {
             return;
         }
-        self::$booted = true;
+        $this->booted = true;
 
         Session::start();
 
@@ -29,11 +34,11 @@ class Auth
             $user = $stmt->fetch();
 
             if (!$user || $user['is_banned']) {
-                self::logout();
+                $this->logout();
                 return;
             }
 
-            self::$currentUser = [
+            $this->currentUser = [
                 'id'       => (int) $user['id'],
                 'username' => $user['username'],
                 'role'     => $user['role'],
@@ -43,54 +48,54 @@ class Auth
         }
     }
 
-    public static function check(): bool
+    public function check(): bool
     {
-        return self::$currentUser !== null;
+        return $this->currentUser !== null;
     }
 
-    public static function user(): ?array
+    public function user(): ?array
     {
-        return self::$currentUser;
+        return $this->currentUser;
     }
 
-    public static function username(): ?string
+    public function username(): ?string
     {
-        return self::$currentUser['username'] ?? null;
+        return $this->currentUser['username'] ?? null;
     }
 
-    public static function role(): ?string
+    public function role(): ?string
     {
-        return self::$currentUser['role'] ?? null;
+        return $this->currentUser['role'] ?? null;
     }
 
-    public static function canModerate(): bool
+    public function canModerate(): bool
     {
-        return in_array(self::role(), ['owner', 'moderator'], true);
+        return in_array($this->role(), ['owner', 'moderator'], true);
     }
 
-    public static function login(array $userRow): void
+    public function login(array $userRow): void
     {
         Session::regenerate();
         $_SESSION['user_id']  = (int) $userRow['id'];
         $_SESSION['username'] = $userRow['username'];
         $_SESSION['role']     = $userRow['role'] ?? 'user';
 
-        self::$currentUser = [
+        $this->currentUser = [
             'id'       => (int) $userRow['id'],
             'username' => $userRow['username'],
             'role'     => $userRow['role'] ?? 'user',
         ];
     }
 
-    public static function logout(): void
+    public function logout(): void
     {
         Session::destroy();
-        self::$currentUser = null;
+        $this->currentUser = null;
     }
 
-    public static function requireLogin(): void
+    public function requireLogin(): void
     {
-        if (!self::check()) {
+        if (!$this->check()) {
             header('Location: index.php?route=login');
             exit;
         }

@@ -18,12 +18,12 @@ require_once dirname(__DIR__, 2) . '/support/Csrf.php';
           <li><a href="index.php?route=about">About</a></li>
         </ul>
       </div>
-      <?php if (Auth::check()): ?>
+      <?php if ($auth->check()): ?>
       <div>
         <h4>ACCOUNT</h4>
         <ul>
           <li><a href="index.php?route=upload">Upload</a></li>
-          <li><a href="@<?= rawurlencode(Auth::user()['username']); ?>">Your profile</a></li>
+          <li><a href="@<?= rawurlencode($auth->user()['username']); ?>">Your profile</a></li>
           <li><a href="index.php?route=liked">Your likes</a></li>
           <li><a href="index.php?route=following">Following</a></li>
           <li><a href="index.php?route=blocked">Blocked users</a></li>

@@ -58,7 +58,7 @@ View::render('layout/header', get_defined_vars());
                     <button type="submit" class="action-menu-item"><?= $realRow['profile_pinned_at'] !== null ? 'Unpin from profile' : 'Pin to profile'; ?></button>
                   </form>
                 <?php endif; ?>
-                <?php if (Auth::canModerate()): ?>
+                <?php if ($auth->canModerate()): ?>
                   <form method="post" action="index.php?route=post&amp;id=<?= $post['id']; ?>">
                     <?= Csrf::field(); ?>
                     <input type="hidden" name="action" value="pin_front">
@@ -97,7 +97,7 @@ View::render('layout/header', get_defined_vars());
               <span class="like-count"><?= $post['likes']; ?></span>
             </span>
           <?php else: ?>
-            <?php if (Auth::check()): ?>
+            <?php if ($auth->check()): ?>
               <button type="button" class="like-btn<?= !empty($post['liked_by_viewer']) ? ' liked' : ''; ?>" data-like-url="index.php?route=like" data-post-id="<?= $post['id']; ?>" data-csrf-token="<?= htmlspecialchars(Csrf::token()); ?>" data-likes="<?= $post['likes']; ?>" data-liked="<?= !empty($post['liked_by_viewer']) ? 'true' : 'false'; ?>" aria-pressed="<?= !empty($post['liked_by_viewer']) ? 'true' : 'false'; ?>" aria-label="<?= !empty($post['liked_by_viewer']) ? 'Unlike post' : 'Like post'; ?>">
             <?php else: ?>
               <a class="like-btn" href="index.php?route=login" aria-label="Log in to like this post">
@@ -105,7 +105,7 @@ View::render('layout/header', get_defined_vars());
               <svg class="like-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
               <span class="like-count"><?= $post['likes']; ?></span>
               <span class="like-label"><?= !empty($post['liked_by_viewer']) ? 'Liked' : 'Like'; ?></span>
-            <?php if (Auth::check()): ?></button><?php else: ?></a><?php endif; ?>
+            <?php if ($auth->check()): ?></button><?php else: ?></a><?php endif; ?>
           <?php endif; ?>
           <span>&#128172; <?= count($post_comments); ?> comments</span>
           <span><?= $post['hot'] ? '&#128293; trending' : 'in the feed'; ?></span>
@@ -136,10 +136,10 @@ View::render('layout/header', get_defined_vars());
                   <div class="thread-item-content">
                     <a class="who comment-author-name" href="<?= htmlspecialchars(ds_user_profile_url($c['username'])); ?>">@<?= htmlspecialchars($c['username']); ?></a>
                     <time><?= $c['time']; ?></time>
-                    <?php if (!Auth::check() || (int) $c['user_id'] !== (int) Auth::user()['id']): ?>
+                    <?php if (!$auth->check() || (int) $c['user_id'] !== (int) $auth->user()['id']): ?>
                       <button type="button" class="icon-flag icon-flag--inline" data-report-type="comment" data-report-id="<?= (int) $c['id']; ?>" data-report-target="@<?= htmlspecialchars($c['username']); ?>'s comment" title="Report comment" aria-label="Report comment">&#128681;</button>
                     <?php endif; ?>
-                    <?php if (Auth::check() && (int) $c['user_id'] === (int) Auth::user()['id'] && $editingCommentId === (int) $c['id']): ?>
+                    <?php if ($auth->check() && (int) $c['user_id'] === (int) $auth->user()['id'] && $editingCommentId === (int) $c['id']): ?>
                       <form class="comment-edit-form" method="post" action="index.php?route=post&amp;id=<?= $post['id']; ?>#comments">
                         <?= Csrf::field(); ?>
                         <input type="hidden" name="action" value="edit_comment">
@@ -153,8 +153,8 @@ View::render('layout/header', get_defined_vars());
                       <button class="comment-toggle" type="button" aria-controls="commentText<?= $commentIndex; ?>" aria-expanded="false" hidden>Show more</button>
                     <?php endif; ?>
                     <?php
-                      $isOwnComment = Auth::check() && (int) $c['user_id'] === (int) Auth::user()['id'];
-                      $canDeleteComment = $isOwnComment || Auth::canModerate();
+                      $isOwnComment = $auth->check() && (int) $c['user_id'] === (int) $auth->user()['id'];
+                      $canDeleteComment = $isOwnComment || $auth->canModerate();
                     ?>
                     <?php if ($canDeleteComment && $editingCommentId !== (int) $c['id']): ?>
                       <div class="comment-actions">
@@ -173,7 +173,7 @@ View::render('layout/header', get_defined_vars());
             <?php endif; ?>
           </div>
 
-          <?php if (Auth::check()): ?>
+          <?php if ($auth->check()): ?>
             <form class="comment-form" method="post" action="index.php?route=post&amp;id=<?= $post['id']; ?>#comments">
               <?= Csrf::field(); ?>
               <input type="hidden" name="action" value="comment">

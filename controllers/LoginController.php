@@ -4,7 +4,6 @@ class LoginController
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/support/RateLimiter.php';
         require_once dirname(__DIR__) . '/models/User.php';
@@ -42,7 +41,7 @@ class LoginController
                     if ($user['is_banned']) {
                         $errors[] = 'This account has been banned' . ($user['ban_reason'] ? ': ' . $user['ban_reason'] . '.' : '.');
                     } else {
-                        Auth::login($user);
+                        $GLOBALS['auth']->login($user);
                         header('Location: index.php');
                         exit;
                     }

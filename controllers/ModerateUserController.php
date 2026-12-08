@@ -4,7 +4,6 @@ class ModerateUserController
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/models/Moderation.php';
         require_once dirname(__DIR__) . '/models/User.php';
@@ -15,7 +14,7 @@ class ModerateUserController
             exit('Method not allowed.');
         }
 
-        if (!Auth::check() || !Auth::canModerate()) {
+        if (!$GLOBALS['auth']->check() || !$GLOBALS['auth']->canModerate()) {
             http_response_code(403);
             exit('You do not have permission to moderate users.');
         }
@@ -44,7 +43,7 @@ class ModerateUserController
             }
 
             Moderation::setUserBanned(
-                (int) Auth::user()['id'],
+                (int) $GLOBALS['auth']->user()['id'],
                 $targetId,
                 $action === 'ban',
                 trim($reason)

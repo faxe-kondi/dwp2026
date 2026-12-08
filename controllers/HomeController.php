@@ -4,10 +4,9 @@ class HomeController
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/models/Post.php';
         require dirname(__DIR__) . '/helpers/bootstrap.php';
-        $currentUser = Auth::user();
+        $currentUser = $GLOBALS['auth']->user();
         $viewerId = $currentUser ? (int) $currentUser['id'] : null;
         $hot_posts = array_map('ds_post_view', Post::findHot($viewerId));
         $newest_posts = array_map('ds_post_view', Post::findNewest($viewerId));

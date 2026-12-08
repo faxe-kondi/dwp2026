@@ -4,9 +4,8 @@ class ReportDetailsController
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
 
-        if (!Auth::check() || !Auth::canModerate()) {
+        if (!$GLOBALS['auth']->check() || !$GLOBALS['auth']->canModerate()) {
             http_response_code(403);
             exit('Only moderators and the site owner can view report details.');
         }
@@ -47,9 +46,9 @@ class ReportDetailsController
         $reports = $result['reports'];
         $hasPendingReports = $reports !== [];
         $canBanSubject = $type === 'users'
-            && (int) $subject['id'] !== (int) Auth::user()['id']
+            && (int) $subject['id'] !== (int) $GLOBALS['auth']->user()['id']
             && $subject['role'] !== 'owner'
-            && (Auth::role() === 'owner' || $subject['role'] === 'user');
+            && ($GLOBALS['auth']->role() === 'owner' || $subject['role'] === 'user');
         $pageTitle = match ($type) {
             'users' => 'Reports for @' . $subject['username'],
             'posts' => 'Reports for ' . $subject['title'],

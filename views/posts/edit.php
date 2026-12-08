@@ -4,7 +4,7 @@ $page_title = 'Edit post';
 View::render('layout/header', get_defined_vars());
 ?>
 <header class="page-head"><div class="wrap">
-  <div class="crumb"><a href="<?= htmlspecialchars(ds_user_profile_url(Auth::user()['username'])); ?>">Profile</a> / <a href="index.php?route=post&amp;id=<?= $id; ?>">Post #<?= $id; ?></a> / Edit</div><h1>Edit post</h1>
+  <div class="crumb"><a href="<?= htmlspecialchars(ds_user_profile_url($auth->user()['username'])); ?>">Profile</a> / <a href="index.php?route=post&amp;id=<?= $id; ?>">Post #<?= $id; ?></a> / Edit</div><h1>Edit post</h1>
 </div></header>
 <div class="stripe-bar" aria-hidden="true"></div>
 <section class="page-body"><div class="wrap upload-wrap">

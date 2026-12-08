@@ -4,7 +4,6 @@ class SubmitReportController
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/models/Report.php';
 
@@ -17,7 +16,7 @@ class SubmitReportController
             exit;
         }
 
-        if (!Auth::check()) {
+        if (!$GLOBALS['auth']->check()) {
             http_response_code(401);
             echo json_encode(['error' => 'login_required']);
             exit;
@@ -48,7 +47,7 @@ class SubmitReportController
 
         try {
             Report::create(
-                (int) Auth::user()['id'],
+                (int) $GLOBALS['auth']->user()['id'],
                 $targetType,
                 (int) $targetId,
                 (int) $reasonId,

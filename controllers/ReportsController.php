@@ -4,9 +4,8 @@ class ReportsController
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
 
-        if (!Auth::check() || !Auth::canModerate()) {
+        if (!$GLOBALS['auth']->check() || !$GLOBALS['auth']->canModerate()) {
             http_response_code(403);
             exit('Only moderators and the site owner can view reported content.');
         }
@@ -28,9 +27,9 @@ class ReportsController
             : 1;
 
         if ($category !== '') {
-            ReportModeration::markCategoryChecked((int) Auth::user()['id'], $category);
+            ReportModeration::markCategoryChecked((int) $GLOBALS['auth']->user()['id'], $category);
         }
-        $newReports = ReportModeration::getUnreadSubjectCounts((int) Auth::user()['id'], $threshold);
+        $newReports = ReportModeration::getUnreadSubjectCounts((int) $GLOBALS['auth']->user()['id'], $threshold);
         $results = $category !== ''
             ? ReportModeration::getFlaggedSubjects(
                 $category,

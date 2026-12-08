@@ -6,12 +6,12 @@ class PageLayoutService
 {
     public static function getData(): array
     {
-        Auth::boot();
+        $auth = $GLOBALS['auth'];
         $newReportCounts = [];
 
-        if (Auth::canModerate()) {
+        if ($auth->canModerate()) {
             require_once __DIR__ . '/../models/ReportModeration.php';
-            $newReportCounts = ReportModeration::getUnreadSubjectCounts((int) Auth::user()['id']);
+            $newReportCounts = ReportModeration::getUnreadSubjectCounts((int) $auth->user()['id']);
         }
 
         return [

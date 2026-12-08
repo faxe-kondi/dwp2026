@@ -80,7 +80,7 @@ class PostService
         return true;
     }
 
-    public static function createPost(int $userId, string $title, string $caption, ?array $upload): int
+    public function createPost(int $userId, string $title, string $caption, ?array $upload): int
     {
         self::validateTitle($title);
         self::validateCaption($caption);
@@ -103,7 +103,7 @@ class PostService
         }
     }
 
-    public static function updatePost(
+    public function updatePost(
         int $postId,
         int $userId,
         string $previousFilename,
