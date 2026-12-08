@@ -1,6 +1,8 @@
 <?php
 class Database
 {
+    /** These credentials are for local use only and are committed to the repository solely for demonstration purposes. */
+
     private static ?PDO $connection = null;
     private const HOST = 'localhost';
     private const NAME = 'deadstock';
