@@ -147,6 +147,41 @@ class Comment
         return $stmt->fetchAll();
     }
 
+    public static function findLatest(?int $viewerId = null, int $limit = 6): array
+    {
+        if ($limit < 1 || $limit > 50) {
+            throw new InvalidArgumentException('Latest comment limit is out of range.');
+        }
+
+        $pdo = Database::connect();
+        $sql = 'SELECT comments.id, comments.post_id, comments.content, comments.created_at,
+                       posts.title,
+                       comment_users.id AS user_id, comment_users.username, comment_users.avatar
+                FROM comments
+                JOIN posts ON posts.id = comments.post_id
+                JOIN users AS post_users ON post_users.id = posts.user_id
+                JOIN users AS comment_users ON comment_users.id = comments.user_id
+                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = post_users.id)
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comment_users.id)';
+        $params = [];
+
+        if ($viewerId !== null) {
+            $sql .= '
+                AND NOT EXISTS (
+                    SELECT 1 FROM blocks
+                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id IN (posts.user_id, comments.user_id))
+                       OR (blocks.blocked_id = ? AND blocks.blocker_id IN (posts.user_id, comments.user_id))
+                )';
+            $params[] = $viewerId;
+            $params[] = $viewerId;
+        }
+
+        $sql .= ' ORDER BY comments.created_at DESC, comments.id DESC LIMIT ' . $limit;
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
     public static function deleteOwned(int $commentId, int $postId, int $userId): bool
     {
         $pdo = Database::connect();
