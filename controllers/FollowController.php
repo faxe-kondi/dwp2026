@@ -1,10 +1,10 @@
 <?php
 class FollowController
 {
+    /** Apply the signed-in user's follow or unfollow action. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/models/User.php';
 
@@ -17,7 +17,7 @@ class FollowController
             exit;
         }
 
-        if (!Auth::check()) {
+        if (!$GLOBALS['auth']->check()) {
             http_response_code(401);
             echo json_encode(['error' => 'login_required']);
             exit;
@@ -44,7 +44,7 @@ class FollowController
 
         try {
             $result = User::setFollowing(
-                (int) Auth::user()['id'],
+                (int) $GLOBALS['auth']->user()['id'],
                 $followingId,
                 $following === '1'
             );
@@ -54,7 +54,7 @@ class FollowController
                 exit;
             }
 
-            $followerId = (int) Auth::user()['id'];
+            $followerId = (int) $GLOBALS['auth']->user()['id'];
             echo json_encode([
                 'following' => $result,
                 'profile_counts' => User::getFollowCounts($followingId),

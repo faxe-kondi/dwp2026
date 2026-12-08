@@ -1,11 +1,12 @@
 <?php
 class UploadController
 {
+    /** Render the upload form and create a post from a signed-in user's submission. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
-        Auth::requireLogin();
+        $auth = $GLOBALS['auth'];
+        $auth->requireLogin();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/support/AntiBot.php';
         require_once dirname(__DIR__) . '/services/PostService.php';
@@ -26,8 +27,9 @@ class UploadController
                 $errors[] = 'We could not verify your request. Please try again.';
             } else {
                 try {
-                    $postId = PostService::createPost(
-                        (int) Auth::user()['id'],
+                    $postService = new PostService();
+                    $postId = $postService->createPost(
+                        (int) $auth->user()['id'],
                         $title,
                         $caption,
                         $_FILES['photo'] ?? null

@@ -38,6 +38,6 @@ jobs:
             **/db.php
             **/FriendlyCaptchaConfig.php
             **/uploads/**
-            
+            **/diagrams/**
           dangerous-clean-slate: false
           log-level: standard

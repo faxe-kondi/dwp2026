@@ -30,14 +30,14 @@ require_once dirname(__DIR__, 2) . '/support/Auth.php';
       <li><a href="index.php?route=browse" class="<?= $active === 'browse' ? 'active' : ''; ?>">Browse</a></li>
       <li><a href="index.php?route=search" class="<?= $active === 'search' ? 'active' : ''; ?>">Search</a></li>
       <li><a href="index.php?route=about" class="<?= $active === 'about' ? 'active' : ''; ?>">About</a></li>
-      <?php if (Auth::check()): ?>
-        <?php if (Auth::canModerate()): ?>
+      <?php if ($auth->check()): ?>
+        <?php if ($auth->canModerate()): ?>
           <li><a href="index.php?route=reports" class="<?= $active === 'reports' ? 'active' : ''; ?>"<?= array_sum($newReportCounts) > 0 ? ' aria-label="Reports, new reports available" title="New reported items"' : ''; ?>>Reports<?php if (array_sum($newReportCounts) > 0): ?> <span class="report-nav-alert" aria-hidden="true">!</span><?php endif; ?></a></li>
         <?php endif; ?>
-        <?php if (Auth::role() === 'owner'): ?>
+        <?php if ($auth->role() === 'owner'): ?>
           <li><a href="index.php?route=admin" class="<?= $active === 'admin' ? 'active' : ''; ?>">Admin</a></li>
         <?php endif; ?>
-        <li><a href="@<?= rawurlencode(Auth::user()['username']); ?>" class="<?= $active === 'profile' ? 'active' : ''; ?>">Profile</a></li>
+        <li><a href="@<?= rawurlencode($auth->user()['username']); ?>" class="<?= $active === 'profile' ? 'active' : ''; ?>">Profile</a></li>
         <li><a href="index.php?route=upload" class="btn btn-solid <?= $active === 'upload' ? 'active' : ''; ?>" style="padding:9px 16px; font-size:13px;">+ Upload</a></li>
         <li><a href="index.php?route=logout" class="<?= $active === 'logout' ? 'active' : ''; ?>">Log Out</a></li>
       <?php else: ?>

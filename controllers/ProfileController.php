@@ -1,10 +1,10 @@
 <?php
 class ProfileController
 {
+    /** Load and render a public profile or the signed-in user's profile. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/models/User.php';
         require_once dirname(__DIR__) . '/models/Post.php';
@@ -28,8 +28,8 @@ class ProfileController
                 exit;
             }
             $isOwnProfile = $viewer !== null
-                && Auth::check()
-                && (int) $viewer['id'] === (int) Auth::user()['id'];
+                && $GLOBALS['auth']->check()
+                && (int) $viewer['id'] === (int) $GLOBALS['auth']->user()['id'];
         } elseif ($hasLegacyId) {
             $viewer = $requestedUserId !== false && $requestedUserId !== null && $requestedUserId > 0
                 ? User::find($requestedUserId)
@@ -42,17 +42,17 @@ class ProfileController
                 exit;
             }
             $isOwnProfile = $viewer !== null
-                && Auth::check()
-                && (int) $viewer['id'] === (int) Auth::user()['id'];
+                && $GLOBALS['auth']->check()
+                && (int) $viewer['id'] === (int) $GLOBALS['auth']->user()['id'];
         } else {
-            Auth::requireLogin();
-            $viewer = User::find((int) Auth::user()['id']);
+            $GLOBALS['auth']->requireLogin();
+            $viewer = User::find((int) $GLOBALS['auth']->user()['id']);
             $isOwnProfile = true;
         }
 
         if (!$viewer) {
             if ($isOwnProfile) {
-                Auth::logout();
+                $GLOBALS['auth']->logout();
                 header('Location: index.php?route=login');
                 exit;
             }
@@ -61,8 +61,8 @@ class ProfileController
             exit('Profile not found.');
         }
 
-        $blockState = Auth::check() && !$isOwnProfile
-            ? User::getBlockState((int) Auth::user()['id'], (int) $viewer['id'])
+        $blockState = $GLOBALS['auth']->check() && !$isOwnProfile
+            ? User::getBlockState((int) $GLOBALS['auth']->user()['id'], (int) $viewer['id'])
             : ['blocked_by_viewer' => false, 'blocked_viewer' => false];
         $profileBlocked = $blockState['blocked_by_viewer'] || $blockState['blocked_viewer'];
         $user_posts = $profileBlocked
@@ -70,15 +70,15 @@ class ProfileController
             : array_map('ds_post_view', Post::findByUser((int) $viewer['id']));
         usort($user_posts, fn($a, $b) => ($b['profile_pinned'] <=> $a['profile_pinned']));
         $profile = ds_profile_view($viewer, count($user_posts));
-        $isFollowingProfile = Auth::check()
+        $isFollowingProfile = $GLOBALS['auth']->check()
             && !$isOwnProfile
             && !$profileBlocked
-            && User::isFollowing((int) Auth::user()['id'], (int) $viewer['id']);
-        $canManageProfile = Auth::check()
-            && Auth::canModerate()
-            && (int) Auth::user()['id'] !== (int) $viewer['id']
+            && User::isFollowing((int) $GLOBALS['auth']->user()['id'], (int) $viewer['id']);
+        $canManageProfile = $GLOBALS['auth']->check()
+            && $GLOBALS['auth']->canModerate()
+            && (int) $GLOBALS['auth']->user()['id'] !== (int) $viewer['id']
             && $viewer['role'] !== 'owner'
-            && (Auth::role() === 'owner' || $viewer['role'] === 'user');
+            && ($GLOBALS['auth']->role() === 'owner' || $viewer['role'] === 'user');
 
         require_once dirname(__DIR__) . '/support/View.php';
         View::renderPage('profile/show', compact(

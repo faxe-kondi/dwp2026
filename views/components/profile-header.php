@@ -15,7 +15,7 @@ if (!isset($profile_tab)) { $profile_tab = 'posts'; }
     </div>
   <?php else: ?>
     <div class="profile-actions">
-      <?php if (Auth::check() && $blockState['blocked_by_viewer']): ?>
+      <?php if ($auth->check() && $blockState['blocked_by_viewer']): ?>
         <button
           type="button"
           class="btn unblock-btn"
@@ -25,7 +25,7 @@ if (!isset($profile_tab)) { $profile_tab = 'posts'; }
           data-blocked="true"
           data-unblock-label="@<?= htmlspecialchars($profile['username']); ?>"
         >Unblock</button>
-      <?php elseif (Auth::check() && !$blockState['blocked_viewer']): ?>
+      <?php elseif ($auth->check() && !$blockState['blocked_viewer'] && empty($viewer['is_banned'])): ?>
         <button
           type="button"
           class="btn follow-btn<?= $isFollowingProfile ? ' following' : ''; ?>"
@@ -38,7 +38,7 @@ if (!isset($profile_tab)) { $profile_tab = 'posts'; }
           aria-pressed="<?= $isFollowingProfile ? 'true' : 'false'; ?>"
         ><?= $isFollowingProfile ? 'Following' : '+ Follow'; ?></button>
       <?php else: ?>
-        <?php if (!Auth::check()): ?>
+        <?php if (!$auth->check()): ?>
           <a href="index.php?route=login" class="btn">Log in to follow</a>
         <?php endif; ?>
       <?php endif; ?>
@@ -54,7 +54,7 @@ if (!isset($profile_tab)) { $profile_tab = 'posts'; }
         >&#8942;</button>
         <div class="action-menu-list" id="profileUserMenu">
           <button type="button" class="action-menu-item" data-report-type="user" data-report-id="<?= (int) $viewer['id']; ?>" data-report-target="@<?= htmlspecialchars($profile['username']); ?>">Report user</button>
-          <?php if (Auth::check()): ?>
+          <?php if ($auth->check()): ?>
             <button type="button" class="action-menu-item action-menu-item--danger" data-block-url="index.php?route=block" data-user-id="<?= (int) $viewer['id']; ?>" data-csrf-token="<?= htmlspecialchars(Csrf::token()); ?>" data-blocked="false" data-block-label="@<?= htmlspecialchars($profile['username']); ?>">Block user</button>
           <?php endif; ?>
           <?php if (!empty($canManageProfile)): ?>
@@ -96,7 +96,7 @@ if (!isset($profile_tab)) { $profile_tab = 'posts'; }
 <div
   class="profile-stats"
   data-profile-user-id="<?= (int) $viewer['id']; ?>"
-  data-viewer-user-id="<?= Auth::check() ? (int) Auth::user()['id'] : ''; ?>"
+  data-viewer-user-id="<?= $auth->check() ? (int) $auth->user()['id'] : ''; ?>"
 >
   <div><b><?= $profile['stats']['posts']; ?></b><span>POSTS</span></div>
   <div><b data-profile-stat="followers"><?= $profile['stats']['followers']; ?></b><span>FOLLOWERS</span></div>

@@ -20,21 +20,25 @@ UPDATE site_settings SET setting_value = 'hello@deadstock.example' WHERE setting
 -- ---------------------------------------------------------------
 -- Users  (1 owner, 2 moderators, 9 users, 2 banned)
 -- ---------------------------------------------------------------
-INSERT INTO users (id, username, email, password_hash, bio, avatar, role_id, is_banned, ban_reason, banned_at, created_at) VALUES
-(@u + 1,  'deadstock_admin', 'admin@deadstock.example',   '$2y$10$MockHashOwner0000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Owner of Deadstock. Collector of dusty things.',            'default.png',     3, 0, NULL, NULL, '2026-07-20 09:00:00'),
-(@u + 2,  'mod_rust',        'rust@deadstock.example',    '$2y$10$MockHashMod00000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Moderator. Rust is just patina with ambition.',           'default.png', 2, 0, NULL, NULL, '2026-07-22 10:15:00'),
-(@u + 3,  'mod_vera',        'vera@deadstock.example',    '$2y$10$MockHashMod10000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Moderator. Thrift stores are my second home.',           'default.png', 2, 0, NULL, NULL, '2026-07-22 11:40:00'),
-(@u + 4,  'nightcrawler',    'night@example.com',         '$2y$10$MockHashUser0000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Night photography and abandoned places.',                'default.png',     1, 0, NULL, NULL, '2026-08-01 18:30:00'),
-(@u + 5,  'pixelpusher',     'pixel@example.com',         '$2y$10$MockHashUser1000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', NULL,                                                         'default.png',     1, 0, NULL, NULL, '2026-08-03 14:05:00'),
-(@u + 6,  'lowfi_lena',      'lena@example.com',          '$2y$10$MockHashUser2000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Cassettes, vinyl and anything that crackles.',            'default.png', 1, 0, NULL, NULL, '2026-08-05 20:12:00'),
-(@u + 7,  'grain_goblin',    'grain@example.com',         '$2y$10$MockHashUser3000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Shooting expired film since 2019.',                     'default.png',1, 0, NULL, NULL, '2026-08-09 08:50:00'),
-(@u + 8,  'casper_k',        'casper@example.com',        '$2y$10$MockHashUser4000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Copenhagen. Flea markets every weekend.',                'default.png',     1, 0, NULL, NULL, '2026-08-12 12:00:00'),
-(@u + 9,  'tape_hiss',       'tape@example.com',          '$2y$10$MockHashUser5000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', NULL,                                                         'default.png',     1, 0, NULL, NULL, '2026-08-15 16:45:00'),
-(@u + 10, 'mette_m',         'mette@example.com',         '$2y$10$MockHashUser6000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Typewriters, stationery, old signage.',                 'default.png',1, 0, NULL, NULL, '2026-08-20 09:30:00'),
-(@u + 11, 'spambot42',       'buy.now@spam.example',      '$2y$10$MockHashBan00000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'CHEAP WATCHES!!! click my link',                        'default.png',     1, 1, 'Spam / advertising',          '2026-09-14 15:20:00', '2026-09-13 22:10:00'),
-(@u + 12, 'oskar_dk',        'oskar@example.com',         '$2y$10$MockHashUser7000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Industrial ruins and brutalist concrete.',              'default.png',     1, 0, NULL, NULL, '2026-09-02 19:00:00'),
-(@u + 13, 'neon_nomad',      'neon@example.com',          '$2y$10$MockHashUser8000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Chasing dead neon signs across Europe.',                'default.png', 1, 0, NULL, NULL, '2026-09-10 21:25:00'),
-(@u + 14, 'ghost_frame',     'ghost@example.com',         '$2y$10$MockHashBan10000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Reposting other people''s work.',                        'default.png',     1, 1, 'Posting photos that are not their own', '2026-10-05 11:00:00', '2026-09-25 13:35:00');
+INSERT INTO users (id, username, email, password_hash, bio, avatar, role_id, created_at) VALUES
+(@u + 1,  'deadstock_admin', 'admin@deadstock.example',   '$2y$10$MockHashOwner0000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Owner of Deadstock. Collector of dusty things.',            'default.png',     3, '2026-07-20 09:00:00'),
+(@u + 2,  'mod_rust',        'rust@deadstock.example',    '$2y$10$MockHashMod00000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Moderator. Rust is just patina with ambition.',           'default.png', 2, '2026-07-22 10:15:00'),
+(@u + 3,  'mod_vera',        'vera@deadstock.example',    '$2y$10$MockHashMod10000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Moderator. Thrift stores are my second home.',           'default.png', 2, '2026-07-22 11:40:00'),
+(@u + 4,  'nightcrawler',    'night@example.com',         '$2y$10$MockHashUser0000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Night photography and abandoned places.',                'default.png',     1, '2026-08-01 18:30:00'),
+(@u + 5,  'pixelpusher',     'pixel@example.com',         '$2y$10$MockHashUser1000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', NULL,                                                         'default.png',     1, '2026-08-03 14:05:00'),
+(@u + 6,  'lowfi_lena',      'lena@example.com',          '$2y$10$MockHashUser2000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Cassettes, vinyl and anything that crackles.',            'default.png', 1, '2026-08-05 20:12:00'),
+(@u + 7,  'grain_goblin',    'grain@example.com',         '$2y$10$MockHashUser3000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Shooting expired film since 2019.',                     'default.png',1, '2026-08-09 08:50:00'),
+(@u + 8,  'casper_k',        'casper@example.com',        '$2y$10$MockHashUser4000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Copenhagen. Flea markets every weekend.',                'default.png',     1, '2026-08-12 12:00:00'),
+(@u + 9,  'tape_hiss',       'tape@example.com',          '$2y$10$MockHashUser5000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', NULL,                                                         'default.png',     1, '2026-08-15 16:45:00'),
+(@u + 10, 'mette_m',         'mette@example.com',         '$2y$10$MockHashUser6000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Typewriters, stationery, old signage.',                 'default.png',1, '2026-08-20 09:30:00'),
+(@u + 11, 'spambot42',       'buy.now@spam.example',      '$2y$10$MockHashBan00000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'CHEAP WATCHES!!! click my link',                        'default.png',     1, '2026-09-13 22:10:00'),
+(@u + 12, 'oskar_dk',        'oskar@example.com',         '$2y$10$MockHashUser7000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Industrial ruins and brutalist concrete.',              'default.png',     1, '2026-09-02 19:00:00'),
+(@u + 13, 'neon_nomad',      'neon@example.com',          '$2y$10$MockHashUser8000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Chasing dead neon signs across Europe.',              'default.png', 1, '2026-09-10 21:25:00'),
+(@u + 14, 'ghost_frame',     'ghost@example.com',         '$2y$10$MockHashBan10000000000uJ3kQ9wXzT5nR2vB7cD1eF4gH6iJ8kL', 'Reposting other people''s work.',                        'default.png',     1, '2026-09-25 13:35:00');
+
+INSERT INTO user_bans (user_id, reason, banned_at) VALUES
+(@u + 11, 'Spam / advertising', '2026-09-14 15:20:00'),
+(@u + 14, 'Posting photos that are not their own', '2026-10-05 11:00:00');
 
 -- ---------------------------------------------------------------
 -- Posts  (30)
@@ -83,7 +87,8 @@ SELECT u.id,
        LEAST(p.created_at + INTERVAL FLOOR(RAND() * 72 * 3600) SECOND, '2026-10-31 12:00:00')
 FROM users u
 JOIN posts p ON p.user_id <> u.id
-WHERE u.id > @u AND p.id > @p AND u.is_banned = 0
+WHERE u.id > @u AND p.id > @p
+  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = u.id)
   AND p.created_at >= u.created_at
   AND RAND() < 0.40;
 

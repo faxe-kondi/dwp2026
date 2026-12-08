@@ -3,13 +3,15 @@ require_once __DIR__ . '/../db.php';
 
 class User
 {
+    /** Find a user and ban state by username or email for authentication. */
     public static function findForLogin(string $identifier): ?array
     {
         $stmt = Database::connect()->prepare(
             'SELECT users.id, users.username, users.password_hash, roles.name AS role,
-                    users.is_banned, users.ban_reason
+                    user_bans.user_id IS NOT NULL AS is_banned, user_bans.reason AS ban_reason
              FROM users
              JOIN roles ON roles.id = users.role_id
+             LEFT JOIN user_bans ON user_bans.user_id = users.id
              WHERE users.username = ? OR users.email = ?
              LIMIT 1'
         );
@@ -18,6 +20,7 @@ class User
         return $user ?: null;
     }
 
+    /** Check whether a username is in use, optionally excluding one account. */
     public static function usernameExists(string $username, ?int $exceptUserId = null): bool
     {
         $sql = 'SELECT 1 FROM users WHERE username = ?';
@@ -32,6 +35,7 @@ class User
         return (bool) $stmt->fetchColumn();
     }
 
+    /** Check whether an email address is already registered. */
     public static function emailExists(string $email): bool
     {
         $stmt = Database::connect()->prepare('SELECT 1 FROM users WHERE email = ? LIMIT 1');
@@ -39,6 +43,7 @@ class User
         return (bool) $stmt->fetchColumn();
     }
 
+    /** Insert a new user account and return its database ID. */
     public static function createAccount(string $username, string $email, string $passwordHash): int
     {
         $stmt = Database::connect()->prepare(
@@ -48,6 +53,7 @@ class User
         return (int) Database::connect()->lastInsertId();
     }
 
+    /** Update a user's profile fields and optionally replace their avatar. */
     public static function updateProfile(
         int $userId,
         string $username,
@@ -68,14 +74,22 @@ class User
         $stmt->execute([$username, $bio, $avatarFilename, $userId]);
     }
 
+    /** Find a user by ID with their role and follow counts. */
     public static function find(int $id): ?array
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar, users.created_at,
-                    users.is_banned, roles.name AS role,
-                    (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS follower_count,
-                    (SELECT COUNT(*) FROM follows WHERE follows.follower_id = users.id) AS following_count
+                    EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
+                    roles.name AS role,
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS follower_count,
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.follower_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS following_count
              FROM users
              JOIN roles ON roles.id = users.role_id
              WHERE users.id = ?
@@ -86,14 +100,22 @@ class User
         return $row ?: null;
     }
 
+    /** Find a user by username with their role and follow counts. */
     public static function findByUsername(string $username): ?array
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar, users.created_at,
-                    users.is_banned, roles.name AS role,
-                    (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS follower_count,
-                    (SELECT COUNT(*) FROM follows WHERE follows.follower_id = users.id) AS following_count
+                    EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
+                    roles.name AS role,
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS follower_count,
+                    (SELECT COUNT(*) FROM follows
+                     WHERE follows.follower_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS following_count
              FROM users
              JOIN roles ON roles.id = users.role_id
              WHERE users.username = ?
@@ -104,13 +126,20 @@ class User
         return $row ?: null;
     }
 
+    /** Count a user's active followers and followed accounts. */
     public static function getFollowCounts(int $userId): array
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT
-                (SELECT COUNT(*) FROM follows WHERE following_id = ?) AS follower_count,
-                (SELECT COUNT(*) FROM follows WHERE follower_id = ?) AS following_count'
+                (SELECT COUNT(*) FROM follows
+                 WHERE following_id = ?
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS follower_count,
+                (SELECT COUNT(*) FROM follows
+                 WHERE follower_id = ?
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS following_count'
         );
         $stmt->execute([$userId, $userId]);
         $counts = $stmt->fetch();
@@ -121,6 +150,7 @@ class User
         ];
     }
 
+    /** Search visible users using paginated username matches. */
     public static function search(
         string $query,
         ?int $viewerId = null,
@@ -135,10 +165,16 @@ class User
         $pdo = Database::connect();
         $searchTerm = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         $sql = 'SELECT users.id, users.username, users.bio, users.avatar,
-                       (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                       (SELECT COUNT(*) FROM follows AS followers WHERE followers.following_id = users.id) AS followers
+                       (SELECT COUNT(*) FROM posts
+                        WHERE posts.user_id = users.id
+                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                       (SELECT COUNT(*) FROM follows AS followers
+                        WHERE followers.following_id = users.id
+                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.follower_id)
+                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.following_id)) AS followers
                 FROM users
-                WHERE users.is_banned = 0 AND users.username LIKE ? ESCAPE \'!\'';
+                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)
+                  AND users.username LIKE ? ESCAPE \'!\'';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {
@@ -158,13 +194,15 @@ class User
         return $stmt->fetchAll();
     }
 
+    /** Count visible users matching a username search. */
     public static function countSearchResults(string $query, ?int $viewerId = null): int
     {
         $pdo = Database::connect();
         $searchTerm = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         $sql = 'SELECT COUNT(*)
                 FROM users
-                WHERE users.is_banned = 0 AND users.username LIKE ? ESCAPE \'!\'';
+                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)
+                  AND users.username LIKE ? ESCAPE \'!\'';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {
@@ -183,39 +221,58 @@ class User
         return (int) $stmt->fetchColumn();
     }
 
+    /** Check whether one active user follows another. */
     public static function isFollowing(int $followerId, int $followingId): bool
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
-            'SELECT 1 FROM follows WHERE follower_id = ? AND following_id = ? LIMIT 1'
+            'SELECT 1 FROM follows
+             WHERE follower_id = ? AND following_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)
+             LIMIT 1'
         );
         $stmt->execute([$followerId, $followingId]);
         return (bool) $stmt->fetchColumn();
     }
 
+    /** List active users followed by the given account. */
     public static function findFollowing(int $followerId): array
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar,
-                    (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                    (SELECT COUNT(*) FROM follows AS followers WHERE followers.following_id = users.id) AS followers
+                    (SELECT COUNT(*) FROM posts
+                     WHERE posts.user_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                    (SELECT COUNT(*) FROM follows AS followers
+                     WHERE followers.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.following_id)) AS followers
              FROM follows
              JOIN users ON users.id = follows.following_id
              WHERE follows.follower_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)
              ORDER BY follows.created_at DESC, users.username ASC'
         );
         $stmt->execute([$followerId]);
         return $stmt->fetchAll();
     }
 
+    /** List accounts blocked by the given user. */
     public static function findBlocked(int $blockerId): array
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
             'SELECT users.id, users.username, users.bio, users.avatar,
-                    (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                    (SELECT COUNT(*) FROM follows AS followers WHERE followers.following_id = users.id) AS followers
+                    (SELECT COUNT(*) FROM posts
+                     WHERE posts.user_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                    (SELECT COUNT(*) FROM follows AS followers
+                     WHERE followers.following_id = users.id
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.follower_id)
+                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = followers.following_id)) AS followers
              FROM blocks
              JOIN users ON users.id = blocks.blocked_id
              WHERE blocks.blocker_id = ?
@@ -225,6 +282,7 @@ class User
         return $stmt->fetchAll();
     }
 
+    /** Return the block relationship between a viewer and a profile. */
     public static function getBlockState(int $viewerId, int $profileId): array
     {
         $pdo = Database::connect();
@@ -247,6 +305,7 @@ class User
         ];
     }
 
+    /** Add or remove a block, returning null when the target account is missing. */
     public static function setBlocked(int $blockerId, int $blockedId, bool $blocked): ?bool
     {
         if ($blockerId === $blockedId) {
@@ -276,6 +335,7 @@ class User
         return $blocked;
     }
 
+    /** Add or remove a follow, returning null when the target account is unavailable. */
     public static function setFollowing(int $followerId, int $followingId, bool $following): ?bool
     {
         if ($followerId === $followingId) {
@@ -283,8 +343,14 @@ class User
         }
 
         $pdo = Database::connect();
-        $stmt = $pdo->prepare('SELECT id FROM users WHERE id = ? LIMIT 1');
-        $stmt->execute([$followingId]);
+        $stmt = $pdo->prepare(
+            'SELECT id FROM users
+             WHERE id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = ?)
+             LIMIT 1'
+        );
+        $stmt->execute([$followingId, $followerId]);
         if (!$stmt->fetchColumn()) {
             return null;
         }

@@ -1,6 +1,7 @@
 <?php
 class FollowingController
 {
+    /** Display accounts followed by the signed-in user. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/controllers/ProfilePageContext.php';

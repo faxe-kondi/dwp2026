@@ -1,10 +1,10 @@
 <?php
 class PostController
 {
+    /** Display a post and process its comment and moderation actions. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/support/AntiBot.php';
         require dirname(__DIR__) . '/helpers/bootstrap.php';
@@ -15,7 +15,7 @@ class PostController
 
         $requestedId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         $id = $requestedId !== false && $requestedId !== null && $requestedId > 0 ? $requestedId : 0;
-        $currentUser = Auth::user();
+        $currentUser = $GLOBALS['auth']->user();
         $realRow = Post::findById($id, $currentUser ? (int) $currentUser['id'] : null);
 
         if (!$realRow) {
@@ -29,7 +29,7 @@ class PostController
             exit;
         }
 
-        $isPostOwner = Auth::check() && (int) $realRow['user_id'] === (int) Auth::user()['id'];
+        $isPostOwner = $GLOBALS['auth']->check() && (int) $realRow['user_id'] === (int) $GLOBALS['auth']->user()['id'];
         $blockedPostState = $currentUser
             ? User::getBlockState((int) $currentUser['id'], (int) $realRow['user_id'])
             : ['blocked_by_viewer' => false, 'blocked_viewer' => false];
@@ -52,11 +52,11 @@ class PostController
             $_SERVER['REQUEST_METHOD'] === 'POST'
             && in_array($_POST['action'] ?? null, ['pin_front', 'pin_profile'], true)
         ) {
-            Auth::requireLogin();
+            $GLOBALS['auth']->requireLogin();
             Csrf::verifyOrFail();
 
             $pinAction = $_POST['action'];
-            if ($pinAction === 'pin_front' && !Auth::canModerate()) {
+            if ($pinAction === 'pin_front' && !$GLOBALS['auth']->canModerate()) {
                 http_response_code(403);
                 exit('Only moderators and the site owner can pin posts to the homepage.');
             }
@@ -70,7 +70,7 @@ class PostController
             try {
                 $updated = $pinAction === 'pin_front'
                     ? Post::setFrontPinned($id, $shouldPin)
-                    : Post::setProfilePinnedOwned($id, (int) Auth::user()['id'], $shouldPin);
+                    : Post::setProfilePinnedOwned($id, (int) $GLOBALS['auth']->user()['id'], $shouldPin);
             } catch (PDOException $e) {
                 error_log('Post pin update failed: ' . $e->getMessage());
                 http_response_code(500);
@@ -100,7 +100,7 @@ class PostController
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
             Csrf::verifyOrFail();
             $isPostOwner = $currentUser && (int) $realRow['user_id'] === (int) $currentUser['id'];
-            if (!$isPostOwner && !Auth::canModerate()) {
+            if (!$isPostOwner && !$GLOBALS['auth']->canModerate()) {
                 http_response_code(404);
                 exit('Post not found.');
             }
@@ -131,7 +131,7 @@ class PostController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comment') {
-            Auth::requireLogin();
+            $GLOBALS['auth']->requireLogin();
             Csrf::verifyOrFail();
 
             $submittedComment = $_POST['content'] ?? '';
@@ -146,7 +146,7 @@ class PostController
                     $errors[] = 'Enter a valid comment.';
                 } else {
                     try {
-                        Comment::create((int) $realRow['id'], (int) Auth::user()['id'], $commentText);
+                        Comment::create((int) $realRow['id'], (int) $GLOBALS['auth']->user()['id'], $commentText);
                         header('Location: index.php?route=post&id=' . (int) $realRow['id'] . '&comment=added#comments');
                         exit;
                     } catch (InvalidArgumentException $e) {
@@ -162,7 +162,7 @@ class PostController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_comment') {
-            Auth::requireLogin();
+            $GLOBALS['auth']->requireLogin();
             Csrf::verifyOrFail();
 
             $commentId = filter_var($_POST['comment_id'] ?? null, FILTER_VALIDATE_INT);
@@ -178,7 +178,7 @@ class PostController
             } else {
                 $commentText = trim($submittedComment);
                 try {
-                    if (!Comment::updateOwned($commentId, (int) $realRow['id'], (int) Auth::user()['id'], $commentText)) {
+                    if (!Comment::updateOwned($commentId, (int) $realRow['id'], (int) $GLOBALS['auth']->user()['id'], $commentText)) {
                         http_response_code(404);
                         exit('Comment not found.');
                     }
@@ -194,7 +194,7 @@ class PostController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_comment') {
-            Auth::requireLogin();
+            $GLOBALS['auth']->requireLogin();
             Csrf::verifyOrFail();
 
             $commentId = filter_var($_POST['comment_id'] ?? null, FILTER_VALIDATE_INT);
@@ -204,7 +204,7 @@ class PostController
             }
 
             try {
-                $deleted = Auth::canModerate()
+                $deleted = $GLOBALS['auth']->canModerate()
                     ? Comment::deleteByModerator($commentId, (int) $realRow['id'])
                     : Comment::deleteOwned($commentId, (int) $realRow['id'], (int) $currentUser['id']);
                 if (!$deleted) {
@@ -223,7 +223,7 @@ class PostController
 
         $post = ds_post_view($realRow);
         $isOwner = $isPostOwner;
-        $canDeletePost = $isOwner || Auth::canModerate();
+        $canDeletePost = $isOwner || $GLOBALS['auth']->canModerate();
         $isFollowingPoster = $currentUser
             && !$isOwner
             && !($blockedPostState['blocked_by_viewer'] || $blockedPostState['blocked_viewer'])

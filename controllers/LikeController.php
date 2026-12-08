@@ -1,10 +1,10 @@
 <?php
 class LikeController
 {
+    /** Apply the signed-in user's like or unlike action. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/models/Post.php';
 
@@ -17,7 +17,7 @@ class LikeController
             exit;
         }
 
-        if (!Auth::check()) {
+        if (!$GLOBALS['auth']->check()) {
             http_response_code(401);
             echo json_encode(['error' => 'login_required']);
             exit;
@@ -37,7 +37,7 @@ class LikeController
         }
 
         try {
-            $result = Post::toggleLike((int) $postId, (int) Auth::user()['id']);
+            $result = Post::toggleLike((int) $postId, (int) $GLOBALS['auth']->user()['id']);
             if ($result === null) {
                 http_response_code(404);
                 echo json_encode(['error' => 'post_not_found']);

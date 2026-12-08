@@ -9,6 +9,7 @@ class ReportModeration
         'comments' => 'target_comment_id',
     ];
 
+    /** Count report subjects that have reached the threshold since review. */
     public static function getUnreadSubjectCounts(int $userId, int $threshold = 3): array
     {
         $pdo = Database::connect();
@@ -40,6 +41,7 @@ class ReportModeration
         return $counts;
     }
 
+    /** Record when a moderator last reviewed a report category. */
     public static function markCategoryChecked(int $userId, string $category): void
     {
         if (!isset(self::MODERATION_CATEGORIES[$category])) {
@@ -54,6 +56,7 @@ class ReportModeration
         $stmt->execute([$userId, $category]);
     }
 
+    /** Return paginated subjects with at least the requested report threshold. */
     public static function getFlaggedSubjects(
         string $category,
         int $threshold = 3,
@@ -82,9 +85,15 @@ class ReportModeration
         $total = (int) $countStmt->fetchColumn();
 
         $selectSql = match ($category) {
-            'users' => 'SELECT users.id, users.username, users.avatar, users.bio, users.is_banned, roles.name AS role,
-                               (SELECT COUNT(*) FROM posts WHERE posts.user_id = users.id) AS posts,
-                               (SELECT COUNT(*) FROM follows WHERE follows.following_id = users.id) AS followers,
+            'users' => 'SELECT users.id, users.username, users.avatar, users.bio,
+                               user_bans.user_id IS NOT NULL AS is_banned, roles.name AS role,
+                               (SELECT COUNT(*) FROM posts
+                                WHERE posts.user_id = users.id
+                                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)) AS posts,
+                               (SELECT COUNT(*) FROM follows
+                                WHERE follows.following_id = users.id
+                                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.follower_id)
+                                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = follows.following_id)) AS followers,
                                COUNT(reports.id) AS report_count,
                                GROUP_CONCAT(DISTINCT report_reasons.name ORDER BY report_reasons.name SEPARATOR \', \') AS reasons,
                                MAX(reports.created_at) AS latest_report
@@ -92,8 +101,9 @@ class ReportModeration
                         JOIN report_reasons ON report_reasons.id = reports.reason_id
                         JOIN users ON users.id = reports.target_user_id
                         JOIN roles ON roles.id = users.role_id
+                        LEFT JOIN user_bans ON user_bans.user_id = users.id
                         WHERE reports.target_user_id IS NOT NULL
-                        GROUP BY users.id, users.username, users.is_banned, roles.name
+                        GROUP BY users.id, users.username, user_bans.user_id, roles.name
                         HAVING COUNT(reports.id) >= ?
                         ORDER BY report_count DESC, latest_report DESC',
             'posts' => 'SELECT posts.id, posts.filename, posts.title, posts.caption, posts.created_at,
@@ -137,6 +147,7 @@ class ReportModeration
         return ['items' => $stmt->fetchAll(), 'total' => $total];
     }
 
+    /** Load a reported subject and all reports filed against it. */
     public static function getSubjectReports(string $category, int $subjectId): array
     {
         if (!isset(self::MODERATION_CATEGORIES[$category]) || $subjectId < 1) {
@@ -146,8 +157,12 @@ class ReportModeration
         $targetColumn = self::MODERATION_CATEGORIES[$category];
         $pdo = Database::connect();
         $subjectSql = match ($category) {
-            'users' => 'SELECT users.id, users.username, users.avatar, users.bio, users.is_banned, roles.name AS role
-                        FROM users JOIN roles ON roles.id = users.role_id WHERE users.id = ?',
+            'users' => 'SELECT users.id, users.username, users.avatar, users.bio,
+                               user_bans.user_id IS NOT NULL AS is_banned, roles.name AS role
+                        FROM users
+                        JOIN roles ON roles.id = users.role_id
+                        LEFT JOIN user_bans ON user_bans.user_id = users.id
+                        WHERE users.id = ?',
             'posts' => 'SELECT posts.id, posts.filename, posts.title, posts.caption, posts.created_at,
                                posts.front_pinned_at, posts.profile_pinned_at, users.id AS user_id,
                                users.username, users.avatar,
@@ -185,6 +200,7 @@ class ReportModeration
         return ['subject' => $subject, 'reports' => $stmt->fetchAll()];
     }
 
+    /** Apply an authorized moderation action and clear resolved reports. */
     public static function moderateSubject(
         int $actorId,
         string $category,
@@ -229,7 +245,7 @@ class ReportModeration
             $filename = null;
             if ($category === 'users') {
                 $stmt = $pdo->prepare(
-                    'SELECT users.id, users.is_banned, roles.name AS role
+                    'SELECT users.id, roles.name AS role
                      FROM users
                      JOIN roles ON roles.id = users.role_id
                      WHERE users.id = ?
@@ -274,13 +290,11 @@ class ReportModeration
 
             if ($category === 'users' && $action === 'ban') {
                 $stmt = $pdo->prepare(
-                    'UPDATE users
-                     SET is_banned = 1,
-                         ban_reason = COALESCE(?, ban_reason),
-                         banned_at = COALESCE(banned_at, CURRENT_TIMESTAMP)
-                     WHERE id = ?'
+                    'INSERT INTO user_bans (user_id, reason)
+                     VALUES (?, ?)
+                     ON DUPLICATE KEY UPDATE reason = COALESCE(VALUES(reason), reason)'
                 );
-                $stmt->execute([$reason !== '' ? $reason : null, $subjectId]);
+                $stmt->execute([$subjectId, $reason !== '' ? $reason : null]);
             }
 
             $stmt = $pdo->prepare(

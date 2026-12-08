@@ -1,19 +1,19 @@
 <?php
 class ProfilePageContext
 {
+    /** Load the common profile data for the signed-in user's account pages. */
     public static function loadOwnProfile(): array
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
-        Auth::requireLogin();
+        $GLOBALS['auth']->requireLogin();
 
         require_once dirname(__DIR__) . '/models/User.php';
         require_once dirname(__DIR__) . '/models/Post.php';
         require_once dirname(__DIR__) . '/helpers/bootstrap.php';
 
-        $viewer = User::find((int) Auth::user()['id']);
+        $viewer = User::find((int) $GLOBALS['auth']->user()['id']);
         if (!$viewer) {
-            Auth::logout();
+            $GLOBALS['auth']->logout();
             header('Location: index.php?route=login');
             exit;
         }

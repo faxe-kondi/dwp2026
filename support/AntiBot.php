@@ -6,6 +6,7 @@ class AntiBot
     private const MAX_ACTIVE_TOKENS = 5;
     private const FRIENDLY_CAPTCHA_VERIFY_URL = 'https://global.frcapi.com/api/v2/captcha/siteverify';
 
+    /** Render anti-bot form fields and issue a one-time form token. */
     public static function field(string $form): string
     {
         $config = self::friendlyCaptchaConfig();
@@ -50,6 +51,7 @@ class AntiBot
             . '</div>';
     }
 
+    /** Validate the honeypot, form token, timing, and CAPTCHA response. */
     public static function verify(string $form): bool
     {
         $token = $_POST['_anti_bot_token'] ?? null;
@@ -82,6 +84,7 @@ class AntiBot
             && self::verifyFriendlyCaptcha($captchaResponse);
     }
 
+    /** Verify a CAPTCHA response with Friendly Captcha. */
     private static function verifyFriendlyCaptcha(string $response): bool
     {
         $config = self::friendlyCaptchaConfig();
@@ -153,6 +156,7 @@ class AntiBot
         return isset($verification->success) && $verification->success === true;
     }
 
+    /** Load and validate the Friendly Captcha configuration. */
     private static function friendlyCaptchaConfig(): array
     {
         $config = require __DIR__ . '/FriendlyCaptchaConfig.php';

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../db.php';
 
 class Post
 {
+    /** Set or clear a post pin, optionally requiring ownership of the post. */
     private static function setPin(int $id, string $column, bool $pinned, ?int $ownerId = null): bool
     {
         if (!in_array($column, ['front_pinned_at', 'profile_pinned_at'], true)) {
@@ -42,16 +43,19 @@ class Post
         }
     }
 
+    /** Set or clear the homepage pin on a post. */
     public static function setFrontPinned(int $id, bool $pinned): bool
     {
         return self::setPin($id, 'front_pinned_at', $pinned);
     }
 
+    /** Set or clear a profile pin on a post owned by the given user. */
     public static function setProfilePinnedOwned(int $id, int $userId, bool $pinned): bool
     {
         return self::setPin($id, 'profile_pinned_at', $pinned, $userId);
     }
 
+    /** Insert a post and return its database ID. */
     public static function create(int $userId, string $filename, string $title, ?string $caption): int
     {
         $pdo = Database::connect();
@@ -61,6 +65,7 @@ class Post
     }
 
 
+    /** Find a non-banned post with engagement counts and the viewer's like state. */
     public static function findById(int $id, ?int $viewerId = null): ?array
     {
         $pdo = Database::connect();
@@ -68,15 +73,17 @@ class Post
             'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
-                    (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     EXISTS (
                         SELECT 1 FROM likes
                         WHERE likes.post_id = posts.id AND likes.user_id = ?
                     ) AS liked_by_viewer
              FROM posts
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              WHERE posts.id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
              LIMIT 1'
         );
         $stmt->execute([$viewerId ?? 0, $id]);
@@ -84,6 +91,7 @@ class Post
         return $row ?: null;
     }
 
+    /** List visible posts belonging to one user. */
     public static function findByUser(int $userId): array
     {
         $pdo = Database::connect();
@@ -91,18 +99,21 @@ class Post
             'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
-                    (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     0 AS liked_by_viewer
              FROM posts
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              WHERE posts.user_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
              ORDER BY (posts.profile_pinned_at IS NULL) ASC, posts.profile_pinned_at DESC, posts.created_at DESC'
         );
         $stmt->execute([$userId]);
         return $stmt->fetchAll();
     }
 
+    /** Search visible posts and return a bounded page of matching results. */
     public static function search(
         string $query,
         ?int $viewerId = null,
@@ -119,16 +130,17 @@ class Post
         $sql = 'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                        posts.front_pinned_at, posts.profile_pinned_at,
                        users.username, users.avatar,
-                       (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                       (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                       engagement.like_count AS likes,
+                       engagement.comment_count AS comment_count,
                        EXISTS (
                            SELECT 1 FROM likes
                            WHERE likes.post_id = posts.id AND likes.user_id = ?
                        ) AS liked_by_viewer
                 FROM posts
                 JOIN users ON users.id = posts.user_id
+                JOIN post_engagement AS engagement ON engagement.post_id = posts.id
                 WHERE (posts.title LIKE ? ESCAPE \'!\' OR posts.caption LIKE ? ESCAPE \'!\')
-                  AND users.is_banned = 0';
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)';
         $params = [$viewerId ?? 0, $searchTerm, $searchTerm];
 
         if ($viewerId !== null) {
@@ -148,6 +160,7 @@ class Post
         return $stmt->fetchAll();
     }
 
+    /** Count visible posts matching a search query. */
     public static function countSearchResults(string $query, ?int $viewerId = null): int
     {
         $pdo = Database::connect();
@@ -156,7 +169,7 @@ class Post
                 FROM posts
                 JOIN users ON users.id = posts.user_id
                 WHERE (posts.title LIKE ? ESCAPE \'!\' OR posts.caption LIKE ? ESCAPE \'!\')
-                  AND users.is_banned = 0';
+                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)';
         $params = [$searchTerm, $searchTerm];
 
         if ($viewerId !== null) {
@@ -175,6 +188,7 @@ class Post
         return (int) $stmt->fetchColumn();
     }
 
+    /** List posts liked by a user, excluding blocked or banned authors. */
     public static function findLikedByUser(int $userId): array
     {
         $pdo = Database::connect();
@@ -182,13 +196,15 @@ class Post
             'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
-                    (SELECT COUNT(*) FROM likes AS all_likes WHERE all_likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     1 AS liked_by_viewer
              FROM likes
              JOIN posts ON posts.id = likes.post_id
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              WHERE likes.user_id = ?
+               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
                AND NOT EXISTS (
                     SELECT 1 FROM blocks
                     WHERE (blocks.blocker_id = ? AND blocks.blocked_id = posts.user_id)
@@ -200,6 +216,7 @@ class Post
         return $stmt->fetchAll();
     }
 
+    /** Rank posts by the likes they received in the last 48 hours. */
     public static function findHot(?int $viewerId = null): array
     {
         return self::findFeed(
@@ -215,6 +232,7 @@ class Post
         );
     }
 
+    /** Find the newest visible posts for the homepage feed. */
     public static function findNewest(?int $viewerId = null): array
     {
         return self::findFeed(
@@ -223,13 +241,15 @@ class Post
         );
     }
 
+    /** Count non-banned posts, excluding authors blocked by either side when a viewer is supplied. */
     public static function countAll(?int $viewerId = null): int
     {
         $pdo = Database::connect();
-        $sql = 'SELECT COUNT(*) FROM posts';
+        $sql = 'SELECT COUNT(*) FROM posts
+                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)';
         if ($viewerId !== null) {
             $sql .= '
-                WHERE NOT EXISTS (
+                AND NOT EXISTS (
                     SELECT 1 FROM blocks
                     WHERE (blocks.blocker_id = ? AND blocks.blocked_id = posts.user_id)
                        OR (blocks.blocker_id = posts.user_id AND blocks.blocked_id = ?)
@@ -242,6 +262,7 @@ class Post
         return (int) $pdo->query($sql)->fetchColumn();
     }
 
+    /** Return a sorted, paginated page of visible posts. */
     public static function findBrowsePage(
         int $limit,
         int $offset,
@@ -279,6 +300,7 @@ class Post
         );
     }
 
+    /** Find posts currently pinned to the homepage. */
     public static function findFrontPinned(?int $viewerId = null): array
     {
         return self::findFeed(
@@ -290,6 +312,7 @@ class Post
         );
     }
 
+    /** Build a filtered post feed using the supplied ordering and joins. */
     private static function findFeed(
         string $feedSql,
         ?int $viewerId,
@@ -303,23 +326,27 @@ class Post
         }
 
         $params = [$viewerId ?? 0];
+        $filters = [
+            'NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)',
+        ];
         if ($viewerId !== null) {
-            $filter = 'NOT EXISTS (
+            $filters[] = 'NOT EXISTS (
                 SELECT 1 FROM blocks
                 WHERE (blocks.blocker_id = ? AND blocks.blocked_id = posts.user_id)
                    OR (blocks.blocker_id = posts.user_id AND blocks.blocked_id = ?)
             )';
-            $orderPosition = stripos($feedSql, 'ORDER BY');
-            if ($orderPosition === false) {
-                throw new LogicException('Feed SQL must include an ORDER BY clause.');
-            }
-
-            $beforeOrder = substr($feedSql, 0, $orderPosition);
-            $separator = preg_match('/^\s*WHERE\b/i', $beforeOrder) ? ' AND ' : ' WHERE ';
-            $feedSql = $beforeOrder . $separator . $filter . ' ' . substr($feedSql, $orderPosition);
             $params[] = $viewerId;
             $params[] = $viewerId;
         }
+
+        $orderPosition = stripos($feedSql, 'ORDER BY');
+        if ($orderPosition === false) {
+            throw new LogicException('Feed SQL must include an ORDER BY clause.');
+        }
+        $beforeOrder = substr($feedSql, 0, $orderPosition);
+        $separator = preg_match('/^\s*WHERE\b/i', $beforeOrder) ? ' AND ' : ' WHERE ';
+        $feedSql = $beforeOrder . $separator . implode(' AND ', $filters) . ' '
+            . substr($feedSql, $orderPosition);
 
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
@@ -327,14 +354,15 @@ class Post
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
                     ' . ($includeHotLikes ? 'recent_likes.hot_likes' : '0') . ' AS hot_likes,
-                    (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     EXISTS (
                         SELECT 1 FROM likes
                         WHERE likes.post_id = posts.id AND likes.user_id = ?
                     ) AS liked_by_viewer
              FROM posts
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              ' . $feedSql
             . ($limit === null ? '' : ' LIMIT ' . $limit . ' OFFSET ' . $offset)
         );
@@ -342,6 +370,7 @@ class Post
         return $stmt->fetchAll();
     }
 
+    /** Update the title, caption, or image of a post owned by the user. */
     public static function updateOwned(
         int $id,
         int $userId,
@@ -375,6 +404,7 @@ class Post
         }
     }
 
+    /** Delete a user's post and return its image filename when found. */
     public static function deleteOwned(int $id, int $userId): ?string
     {
         $pdo = Database::connect();
@@ -401,6 +431,7 @@ class Post
         }
     }
 
+    /** Delete a post for a moderation workflow and return its image filename when found. */
     public static function deleteByModerator(int $id): ?string
     {
         $pdo = Database::connect();
@@ -427,6 +458,7 @@ class Post
         }
     }
 
+    /** Toggle a user's like on a post and return the updated like count. */
     public static function toggleLike(int $postId, int $userId): ?array
     {
         $pdo = Database::connect();

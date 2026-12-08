@@ -3,21 +3,30 @@ require_once __DIR__ . '/Session.php';
 require_once __DIR__ . '/../db.php';
 class Auth
 {
-    private static ?array $currentUser = null;
-    private static bool $booted = false;
+    private ?array $currentUser = null;
+    private bool $booted = false;
 
-    public static function boot(): void
+    /** Initialize the session and restore the current authenticated user. */
+    public function __construct()
     {
-        if (self::$booted) {
+        $this->boot();
+    }
+
+    /** Start the session and load the authenticated account once. */
+    public function boot(): void
+    {
+        if ($this->booted) {
             return;
         }
-        self::$booted = true;
+        $this->booted = true;
 
         Session::start();
 
         if (!empty($_SESSION['user_id'])) {
             $stmt = Database::connect()->prepare(
-                'SELECT users.id, users.username, users.is_banned, roles.name AS role
+                'SELECT users.id, users.username,
+                        EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id) AS is_banned,
+                        roles.name AS role
                  FROM users
                  JOIN roles ON roles.id = users.role_id
                  WHERE users.id = ?
@@ -27,11 +36,11 @@ class Auth
             $user = $stmt->fetch();
 
             if (!$user || $user['is_banned']) {
-                self::logout();
+                $this->logout();
                 return;
             }
 
-            self::$currentUser = [
+            $this->currentUser = [
                 'id'       => (int) $user['id'],
                 'username' => $user['username'],
                 'role'     => $user['role'],
@@ -41,54 +50,62 @@ class Auth
         }
     }
 
-    public static function check(): bool
+    /** Check whether an authenticated user is present. */
+    public function check(): bool
     {
-        return self::$currentUser !== null;
+        return $this->currentUser !== null;
     }
 
-    public static function user(): ?array
+    /** Return the authenticated user's session data, if any. */
+    public function user(): ?array
     {
-        return self::$currentUser;
+        return $this->currentUser;
     }
 
-    public static function username(): ?string
+    /** Return the authenticated user's username, if any. */
+    public function username(): ?string
     {
-        return self::$currentUser['username'] ?? null;
+        return $this->currentUser['username'] ?? null;
     }
 
-    public static function role(): ?string
+    /** Return the authenticated user's role, if any. */
+    public function role(): ?string
     {
-        return self::$currentUser['role'] ?? null;
+        return $this->currentUser['role'] ?? null;
     }
 
-    public static function canModerate(): bool
+    /** Check whether the current role can moderate content. */
+    public function canModerate(): bool
     {
-        return in_array(self::role(), ['owner', 'moderator'], true);
+        return in_array($this->role(), ['owner', 'moderator'], true);
     }
 
-    public static function login(array $userRow): void
+    /** Store a user in the session and regenerate the session ID. */
+    public function login(array $userRow): void
     {
         Session::regenerate();
         $_SESSION['user_id']  = (int) $userRow['id'];
         $_SESSION['username'] = $userRow['username'];
         $_SESSION['role']     = $userRow['role'] ?? 'user';
 
-        self::$currentUser = [
+        $this->currentUser = [
             'id'       => (int) $userRow['id'],
             'username' => $userRow['username'],
             'role'     => $userRow['role'] ?? 'user',
         ];
     }
 
-    public static function logout(): void
+    /** Clear the current session and authenticated user. */
+    public function logout(): void
     {
         Session::destroy();
-        self::$currentUser = null;
+        $this->currentUser = null;
     }
 
-    public static function requireLogin(): void
+    /** Redirect unauthenticated visitors to the login page. */
+    public function requireLogin(): void
     {
-        if (!self::check()) {
+        if (!$this->check()) {
             header('Location: index.php?route=login');
             exit;
         }

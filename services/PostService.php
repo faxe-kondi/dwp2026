@@ -5,6 +5,7 @@ require_once __DIR__ . '/../support/RateLimiter.php';
 
 class PostService
 {
+    /** Validate a post title and its maximum length. */
     private static function validateTitle(string $title): void
     {
         if ($title === '') {
@@ -15,6 +16,7 @@ class PostService
         }
     }
 
+    /** Validate a post caption's maximum length. */
     private static function validateCaption(string $caption): void
     {
         if (mb_strlen($caption, 'UTF-8') > 750) {
@@ -22,6 +24,7 @@ class PostService
         }
     }
 
+    /** Validate a required or optional uploaded image. */
     private static function validateUpload(?array $upload, bool $required): ?array
     {
         if ($upload === null || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
@@ -45,6 +48,7 @@ class PostService
         return $upload;
     }
 
+    /** Convert an uploaded image to a uniquely named staged WebP file. */
     private static function stageImage(array $upload): array
     {
         $filename = bin2hex(random_bytes(16)) . '.webp';
@@ -63,6 +67,7 @@ class PostService
         return [$filename, $path];
     }
 
+    /** Remove a staged image and log failures with their operation context. */
     private static function removeStagedImage(?string $path, string $context): void
     {
         if ($path !== null && is_file($path) && !unlink($path)) {
@@ -70,6 +75,7 @@ class PostService
         }
     }
 
+    /** Remove the prior image file after a post has been updated. */
     private static function removePreviousImage(string $filename, int $postId): bool
     {
         $path = dirname(__DIR__) . '/uploads/posts/' . basename($filename);
@@ -80,7 +86,8 @@ class PostService
         return true;
     }
 
-    public static function createPost(int $userId, string $title, string $caption, ?array $upload): int
+    /** Validate, process, and save a new post image and its metadata. */
+    public function createPost(int $userId, string $title, string $caption, ?array $upload): int
     {
         self::validateTitle($title);
         self::validateCaption($caption);
@@ -103,7 +110,8 @@ class PostService
         }
     }
 
-    public static function updatePost(
+    /** Update a user's post and replace its image when a new one is supplied. */
+    public function updatePost(
         int $postId,
         int $userId,
         string $previousFilename,

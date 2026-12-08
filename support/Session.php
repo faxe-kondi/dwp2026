@@ -1,6 +1,7 @@
 <?php
 class Session
 {
+    /** Start a session with the site's cookie security settings. */
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
@@ -13,11 +14,13 @@ class Session
         }
     }
 
+    /** Regenerate the session ID to prevent session fixation. */
     public static function regenerate(): void
     {
         session_regenerate_id(true);
     }
 
+    /** Clear session data, expire its cookie, and destroy the session. */
     public static function destroy(): void
     {
         $_SESSION = [];

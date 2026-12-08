@@ -1,10 +1,10 @@
 <?php
 class BlockController
 {
+    /** Apply the signed-in user's block or unblock action. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/models/User.php';
 
@@ -17,7 +17,7 @@ class BlockController
             exit;
         }
 
-        if (!Auth::check()) {
+        if (!$GLOBALS['auth']->check()) {
             http_response_code(401);
             echo json_encode(['error' => 'login_required']);
             exit;
@@ -44,7 +44,7 @@ class BlockController
 
         try {
             $result = User::setBlocked(
-                (int) Auth::user()['id'],
+                (int) $GLOBALS['auth']->user()['id'],
                 $blockedId,
                 $blocked === '1'
             );

@@ -1,6 +1,7 @@
 <?php
 class BlockedController
 {
+    /** Show the signed-in user's blocked accounts. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/controllers/ProfilePageContext.php';

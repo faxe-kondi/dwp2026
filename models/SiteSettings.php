@@ -5,6 +5,7 @@ class SiteSettings
 {
     private static ?array $settings = null;
 
+    /** Return a site setting from the cached database settings. */
     public static function get(string $key): string
     {
         if (self::$settings === null) {
@@ -20,6 +21,7 @@ class SiteSettings
         return (string) (self::$settings[$key] ?? '');
     }
 
+    /** Return a valid color setting or the supplied fallback. */
     public static function getColor(string $key, string $fallback): string
     {
         $color = self::get($key);
@@ -28,6 +30,7 @@ class SiteSettings
             : $fallback;
     }
 
+    /** Count visible posts, members, and comments for the About page. */
     public static function getAboutStats(): array
     {
         $stmt = Database::connect()->query(
@@ -35,14 +38,16 @@ class SiteSettings
                 (SELECT COUNT(*)
                  FROM posts
                  JOIN users ON users.id = posts.user_id
-                 WHERE users.is_banned = 0) AS posts,
-                (SELECT COUNT(*) FROM users WHERE is_banned = 0) AS members,
+                 WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)) AS posts,
+                (SELECT COUNT(*) FROM users
+                 WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)) AS members,
                 (SELECT COUNT(*)
                  FROM comments
                  JOIN users AS commenters ON commenters.id = comments.user_id
                  JOIN posts ON posts.id = comments.post_id
                  JOIN users AS post_owners ON post_owners.id = posts.user_id
-                 WHERE commenters.is_banned = 0 AND post_owners.is_banned = 0) AS comments'
+                 WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = commenters.id)
+                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = post_owners.id)) AS comments'
         );
         $stats = $stmt->fetch();
 
@@ -53,6 +58,7 @@ class SiteSettings
         ];
     }
 
+    /** Persist multiple settings atomically and clear the settings cache. */
     public static function updateMany(array $settings): void
     {
         $pdo = Database::connect();

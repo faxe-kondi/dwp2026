@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/support/Auth.php';
+$GLOBALS['auth'] = new Auth();
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 $isPrettyProfileRoute = is_string($requestPath)
     && preg_match('~(?:^|/)@([A-Za-z0-9_]{3,30})$~D', $requestPath, $routeMatch) === 1;

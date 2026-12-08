@@ -1,10 +1,10 @@
 <?php
 class SignupController
 {
+    /** Render the signup form and create an account from valid submissions. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/support/AntiBot.php';
         require_once dirname(__DIR__) . '/models/User.php';
@@ -59,7 +59,7 @@ class SignupController
                     $hash = password_hash($password, PASSWORD_DEFAULT);
 
                     try {
-                        Auth::login([
+                        $GLOBALS['auth']->login([
                             'id'       => User::createAccount($username, $email, $hash),
                             'username' => $username,
                             'role'     => 'user',

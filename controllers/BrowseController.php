@@ -1,10 +1,10 @@
 <?php
 class BrowseController
 {
+    /** Load and render the paginated, sortable post overview. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/models/Post.php';
         require dirname(__DIR__) . '/helpers/bootstrap.php';
 
@@ -28,7 +28,7 @@ class BrowseController
         if ($sort !== 'random') {
             $randomSeed = 1;
         }
-        $currentUser = Auth::user();
+        $currentUser = $GLOBALS['auth']->user();
         $viewerId = $currentUser ? (int) $currentUser['id'] : null;
         $totalPosts = Post::countAll($viewerId);
         $totalPages = max(1, (int) ceil($totalPosts / $postsPerPage));

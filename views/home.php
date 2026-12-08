@@ -38,4 +38,25 @@ View::render('layout/header', get_defined_vars());
   </div>
 </div></section>
 <div class="stripe-bar" aria-hidden="true"></div>
+<section class="section section--dark" id="latest-comments"><div class="wrap">
+  <div class="section-head"><span class="ghost-num" aria-hidden="true">04</span><h2>Latest comments</h2><span class="count-flag">Recent community replies</span></div>
+  <?php if ($latest_comments): ?>
+    <div class="comment-feed">
+      <?php foreach ($latest_comments as $comment): ?>
+        <article class="comment-row reveal">
+          <a href="<?= htmlspecialchars(ds_user_profile_url($comment['username'])); ?>" aria-label="View @<?= htmlspecialchars($comment['username']); ?>'s profile"><img src="<?= htmlspecialchars($comment['avatar_url']); ?>" alt=""></a>
+          <div>
+            <a class="who" href="<?= htmlspecialchars(ds_user_profile_url($comment['username'])); ?>">@<?= htmlspecialchars($comment['username']); ?></a>
+            <span class="on"> commented on </span>
+            <a class="who" href="index.php?route=post&amp;id=<?= $comment['post_id']; ?>#comments"><?= htmlspecialchars($comment['title']); ?></a>
+            <p><?= htmlspecialchars($comment['content']); ?></p>
+          </div>
+          <div class="comment-row-meta"><time><?= htmlspecialchars($comment['time']); ?></time></div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php else: ?>
+    <p class="empty-state">No comments yet.</p>
+  <?php endif; ?>
+</div></section>
 <?php View::render('layout/footer', get_defined_vars()); ?>

@@ -1,18 +1,19 @@
 <?php
 class EditPostController
 {
+    /** Render and process edits to a post owned by the signed-in user. */
     public static function edit(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
-        Auth::requireLogin();
+        $auth = $GLOBALS['auth'];
+        $auth->requireLogin();
         require_once dirname(__DIR__) . '/support/Csrf.php';
         require_once dirname(__DIR__) . '/models/Post.php';
         require_once dirname(__DIR__) . '/services/PostService.php';
         require_once dirname(__DIR__) . '/helpers/bootstrap.php';
 
         $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-        $userId = (int) Auth::user()['id'];
+        $userId = (int) $auth->user()['id'];
         $row = $id > 0 ? Post::findById($id) : null;
 
         if (!$row || (int) $row['user_id'] !== $userId) {
@@ -33,7 +34,8 @@ class EditPostController
             $caption = is_string($submittedCaption) ? trim($submittedCaption) : '';
 
             try {
-                $result = PostService::updatePost(
+                $postService = new PostService();
+                $result = $postService->updatePost(
                     $id,
                     $userId,
                     $row['filename'],

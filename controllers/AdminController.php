@@ -1,13 +1,13 @@
 <?php
 class AdminController
 {
+    /** Display and update owner-only site settings. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
-        Auth::requireLogin();
+        $GLOBALS['auth']->requireLogin();
 
-        if (Auth::role() !== 'owner') {
+        if ($GLOBALS['auth']->role() !== 'owner') {
             http_response_code(403);
             exit('Only the site owner can access the admin panel.');
         }

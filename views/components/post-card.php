@@ -2,8 +2,8 @@
 $pinScope = $pinScope ?? null;
 $img = ds_post_image_url($p);
 $avatar = ds_post_avatar_url($p, 60);
-$isOwnPost = Auth::check()
-    && (int) $p['user_id'] === (int) Auth::user()['id'];
+$isOwnPost = $auth->check()
+    && (int) $p['user_id'] === (int) $auth->user()['id'];
 $isLiked = !empty($p['liked_by_viewer']);
 $likeClass = $isLiked ? 'like-btn liked' : 'like-btn';
 $reportTarget = '@' . $p['username'] . "'s post";
@@ -32,7 +32,7 @@ $reportTarget = '@' . $p['username'] . "'s post";
             <span class="like-count"><?= $p['likes']; ?></span>
           </span>
         <?php else: ?>
-          <?php if (Auth::check()): ?>
+          <?php if ($auth->check()): ?>
             <button type="button" class="<?= $likeClass; ?>" data-like-url="index.php?route=like" data-post-id="<?= $p['id']; ?>" data-csrf-token="<?= htmlspecialchars(Csrf::token()); ?>" data-likes="<?= $p['likes']; ?>" data-liked="<?= $isLiked ? 'true' : 'false'; ?>" aria-pressed="<?= $isLiked ? 'true' : 'false'; ?>" aria-label="<?= $isLiked ? 'Unlike post' : 'Like post'; ?>">
           <?php else: ?>
             <button type="button" class="<?= $likeClass; ?>" data-likes="<?= $p['likes']; ?>">

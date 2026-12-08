@@ -20,11 +20,15 @@ CREATE TABLE users (
     bio             TEXT         NULL,
     avatar          VARCHAR(255) NOT NULL DEFAULT 'default.png',
     role_id         INT          NOT NULL DEFAULT 1,
-    is_banned       BOOLEAN      NOT NULL DEFAULT 0,
-    ban_reason      VARCHAR(255) NULL,
-    banned_at       DATETIME     NULL,
     created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (role_id) REFERENCES roles(id)
+);
+
+CREATE TABLE user_bans (
+    user_id    INT          NOT NULL PRIMARY KEY,
+    reason     VARCHAR(255) NULL,
+    banned_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE TABLE posts (
@@ -139,3 +143,39 @@ INSERT INTO site_settings (setting_key, setting_value) VALUES
     ('contact',      ''),
     ('color_primary',     '#FF5A1F'),
     ('color_secondary',   '#D6FF3F');
+
+CREATE OR REPLACE VIEW post_engagement AS
+SELECT posts.id AS post_id,
+       (SELECT COUNT(*)
+        FROM likes
+        WHERE likes.post_id = posts.id) AS like_count,
+       (SELECT COUNT(*)
+        FROM comments
+        JOIN users AS commenters ON commenters.id = comments.user_id
+        WHERE comments.post_id = posts.id
+          AND NOT EXISTS (
+              SELECT 1 FROM user_bans WHERE user_id = commenters.id
+          )) AS comment_count
+FROM posts;
+
+CREATE OR REPLACE VIEW comment_feed AS
+SELECT comments.id,
+       comments.post_id,
+       comments.user_id,
+       comments.content,
+       comments.created_at,
+       posts.user_id AS post_user_id,
+       posts.title,
+       post_users.username AS post_username,
+       comment_users.username,
+       comment_users.avatar
+FROM comments
+JOIN posts ON posts.id = comments.post_id
+JOIN users AS post_users ON post_users.id = posts.user_id
+JOIN users AS comment_users ON comment_users.id = comments.user_id
+WHERE NOT EXISTS (
+          SELECT 1 FROM user_bans WHERE user_id = post_users.id
+      )
+  AND NOT EXISTS (
+          SELECT 1 FROM user_bans WHERE user_id = comment_users.id
+      );

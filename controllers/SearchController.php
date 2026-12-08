@@ -1,10 +1,10 @@
 <?php
 class SearchController
 {
+    /** Search users, posts, or comments and render the matching results. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
-        Auth::boot();
         require_once dirname(__DIR__) . '/models/Post.php';
         require_once dirname(__DIR__) . '/models/User.php';
         require_once dirname(__DIR__) . '/models/Comment.php';
@@ -25,7 +25,7 @@ class SearchController
         $resultsPerPage = 12;
         $totalResults = 0;
         $totalPages = 1;
-        $currentUser = Auth::user();
+        $currentUser = $GLOBALS['auth']->user();
         $viewerId = $currentUser ? (int) $currentUser['id'] : null;
         $users = [];
         $posts = [];
