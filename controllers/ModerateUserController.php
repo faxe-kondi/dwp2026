@@ -1,6 +1,7 @@
 <?php
 class ModerateUserController
 {
+    /** Ban or unban a user when the current account has permission. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

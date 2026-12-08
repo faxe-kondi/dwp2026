@@ -7,6 +7,7 @@ class DuplicateReportException extends DomainException
 
 class Report
 {
+    /** Validate and create a report against a user, post, or comment. */
     public static function create(
         int $reporterId,
         string $targetType,

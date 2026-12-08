@@ -1,4 +1,5 @@
 <?php
+/** Resolve a user's avatar URL, cache-busting the default image when available. */
 function ds_user_avatar_url(array $user, int $size = 256): string {
   $avatar = $user['avatar'] ?? 'default.png';
   if ($avatar && $avatar !== 'default.png') {
@@ -9,6 +10,7 @@ function ds_user_avatar_url(array $user, int $size = 256): string {
   return 'uploads/avatars/default.png' . ($version !== false ? '?v=' . $version : '');
 }
 
+/** Shape database user data and counts for profile presentation. */
 function ds_profile_view(array $user, int $postCount): array {
   return [
     'display_name' => $user['username'],
@@ -24,6 +26,7 @@ function ds_profile_view(array $user, int $postCount): array {
   ];
 }
 
+/** Build the pretty profile URL for a username. */
 function ds_user_profile_url(string $username): string {
   return '@' . rawurlencode($username);
 }

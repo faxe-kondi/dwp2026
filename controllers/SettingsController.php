@@ -1,6 +1,7 @@
 <?php
 class SettingsController
 {
+    /** Render and update the signed-in user's profile settings. */
     public static function edit(): void
     {
         require_once dirname(__DIR__) . '/controllers/ProfilePageContext.php';

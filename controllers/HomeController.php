@@ -1,6 +1,7 @@
 <?php
 class HomeController
 {
+    /** Load homepage posts and recent comments, then render the page. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

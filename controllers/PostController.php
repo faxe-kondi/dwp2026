@@ -1,6 +1,7 @@
 <?php
 class PostController
 {
+    /** Display a post and process its comment and moderation actions. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../db.php';
 
 class User
 {
+    /** Find a user and ban state by username or email for authentication. */
     public static function findForLogin(string $identifier): ?array
     {
         $stmt = Database::connect()->prepare(
@@ -19,6 +20,7 @@ class User
         return $user ?: null;
     }
 
+    /** Check whether a username is in use, optionally excluding one account. */
     public static function usernameExists(string $username, ?int $exceptUserId = null): bool
     {
         $sql = 'SELECT 1 FROM users WHERE username = ?';
@@ -33,6 +35,7 @@ class User
         return (bool) $stmt->fetchColumn();
     }
 
+    /** Check whether an email address is already registered. */
     public static function emailExists(string $email): bool
     {
         $stmt = Database::connect()->prepare('SELECT 1 FROM users WHERE email = ? LIMIT 1');
@@ -40,6 +43,7 @@ class User
         return (bool) $stmt->fetchColumn();
     }
 
+    /** Insert a new user account and return its database ID. */
     public static function createAccount(string $username, string $email, string $passwordHash): int
     {
         $stmt = Database::connect()->prepare(
@@ -49,6 +53,7 @@ class User
         return (int) Database::connect()->lastInsertId();
     }
 
+    /** Update a user's profile fields and optionally replace their avatar. */
     public static function updateProfile(
         int $userId,
         string $username,
@@ -69,6 +74,7 @@ class User
         $stmt->execute([$username, $bio, $avatarFilename, $userId]);
     }
 
+    /** Find a user by ID with their role and follow counts. */
     public static function find(int $id): ?array
     {
         $pdo = Database::connect();
@@ -94,6 +100,7 @@ class User
         return $row ?: null;
     }
 
+    /** Find a user by username with their role and follow counts. */
     public static function findByUsername(string $username): ?array
     {
         $pdo = Database::connect();
@@ -119,6 +126,7 @@ class User
         return $row ?: null;
     }
 
+    /** Count a user's active followers and followed accounts. */
     public static function getFollowCounts(int $userId): array
     {
         $pdo = Database::connect();
@@ -142,6 +150,7 @@ class User
         ];
     }
 
+    /** Search visible users using paginated username matches. */
     public static function search(
         string $query,
         ?int $viewerId = null,
@@ -185,6 +194,7 @@ class User
         return $stmt->fetchAll();
     }
 
+    /** Count visible users matching a username search. */
     public static function countSearchResults(string $query, ?int $viewerId = null): int
     {
         $pdo = Database::connect();
@@ -211,6 +221,7 @@ class User
         return (int) $stmt->fetchColumn();
     }
 
+    /** Check whether one active user follows another. */
     public static function isFollowing(int $followerId, int $followingId): bool
     {
         $pdo = Database::connect();
@@ -225,6 +236,7 @@ class User
         return (bool) $stmt->fetchColumn();
     }
 
+    /** List active users followed by the given account. */
     public static function findFollowing(int $followerId): array
     {
         $pdo = Database::connect();
@@ -248,6 +260,7 @@ class User
         return $stmt->fetchAll();
     }
 
+    /** List accounts blocked by the given user. */
     public static function findBlocked(int $blockerId): array
     {
         $pdo = Database::connect();
@@ -269,6 +282,7 @@ class User
         return $stmt->fetchAll();
     }
 
+    /** Return the block relationship between a viewer and a profile. */
     public static function getBlockState(int $viewerId, int $profileId): array
     {
         $pdo = Database::connect();
@@ -291,6 +305,7 @@ class User
         ];
     }
 
+    /** Add or remove a block, returning null when the target account is missing. */
     public static function setBlocked(int $blockerId, int $blockedId, bool $blocked): ?bool
     {
         if ($blockerId === $blockedId) {
@@ -320,6 +335,7 @@ class User
         return $blocked;
     }
 
+    /** Add or remove a follow, returning null when the target account is unavailable. */
     public static function setFollowing(int $followerId, int $followingId, bool $following): ?bool
     {
         if ($followerId === $followingId) {

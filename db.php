@@ -8,6 +8,7 @@ class Database
     private const PASS = 'IAmAdmin12345!';
     private const DEBUG = false;
 
+    /** Return the shared PDO connection to the configured MySQL database. */
     public static function connect(): PDO
     {
         if (self::$connection === null) {

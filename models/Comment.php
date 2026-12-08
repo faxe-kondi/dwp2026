@@ -4,6 +4,7 @@ require_once __DIR__ . '/../support/RateLimiter.php';
 
 class Comment
 {
+    /** Search non-banned comments, optionally excluding blocked accounts, with pagination. */
     public static function search(
         string $query,
         ?int $viewerId = null,
@@ -41,6 +42,7 @@ class Comment
         return $stmt->fetchAll();
     }
 
+    /** Count non-banned comments matching a query, optionally excluding blocked accounts. */
     public static function countSearchResults(string $query, ?int $viewerId = null): int
     {
         $pdo = Database::connect();
@@ -66,6 +68,7 @@ class Comment
         return (int) $stmt->fetchColumn();
     }
 
+    /** Trim and validate the content of a comment. */
     private static function validateContent(string $content): string
     {
         $content = trim($content);
@@ -78,6 +81,7 @@ class Comment
         return $content;
     }
 
+    /** Create a comment after enforcing the user's comment rate limit. */
     public static function create(int $postId, int $userId, string $content): int
     {
         $content = self::validateContent($content);
@@ -97,6 +101,7 @@ class Comment
         return (int) $pdo->lastInsertId();
     }
 
+    /** Update a comment only when it belongs to the given user and post. */
     public static function updateOwned(int $commentId, int $postId, int $userId, string $content): bool
     {
         $content = self::validateContent($content);
@@ -119,6 +124,7 @@ class Comment
         return $stmt->fetchColumn() !== false;
     }
 
+    /** List non-banned comments on a post in chronological order. */
     public static function findByPost(int $postId): array
     {
         $pdo = Database::connect();
@@ -132,6 +138,7 @@ class Comment
         return $stmt->fetchAll();
     }
 
+    /** Return newest non-banned comments, optionally excluding blocked accounts for a viewer. */
     public static function findLatest(?int $viewerId = null, int $limit = 6): array
     {
         if ($limit < 1 || $limit > 50) {
@@ -161,6 +168,7 @@ class Comment
         return $stmt->fetchAll();
     }
 
+    /** Delete a comment only when it belongs to the given user and post. */
     public static function deleteOwned(int $commentId, int $postId, int $userId): bool
     {
         $pdo = Database::connect();
@@ -172,6 +180,7 @@ class Comment
         return $stmt->rowCount() === 1;
     }
 
+    /** Delete a comment from a post for a moderator workflow. */
     public static function deleteByModerator(int $commentId, int $postId): bool
     {
         $pdo = Database::connect();

@@ -1,6 +1,7 @@
 <?php
 class BlockController
 {
+    /** Apply the signed-in user's block or unblock action. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

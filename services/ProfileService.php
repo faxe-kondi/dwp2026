@@ -6,6 +6,7 @@ class ProfileService
 {
     private const MAX_AVATAR_BYTES = 5242880;
 
+    /** Validate an optional avatar upload and enforce its size limit. */
     private static function validateAvatarUpload(?array $upload): ?array
     {
         if ($upload === null) {
@@ -40,6 +41,7 @@ class ProfileService
         return $upload;
     }
 
+    /** Remove a staged avatar after a failed profile update. */
     private static function removeStagedAvatar(?string $path): void
     {
         if ($path !== null && is_file($path) && !unlink($path)) {
@@ -47,6 +49,7 @@ class ProfileService
         }
     }
 
+    /** Remove the previous avatar and return a notice if cleanup fails. */
     private static function removePreviousAvatar(string $filename, int $userId): string
     {
         if ($filename === '' || $filename === 'default.png') {
@@ -67,6 +70,7 @@ class ProfileService
         return '';
     }
 
+    /** Save a new avatar and update the user's profile details. */
     public function updateProfile(
         int $userId,
         string $username,

@@ -1,6 +1,7 @@
 <?php
 class FollowController
 {
+    /** Apply the signed-in user's follow or unfollow action. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

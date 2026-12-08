@@ -1,6 +1,7 @@
 <?php
 class EditPostController
 {
+    /** Render and process edits to a post owned by the signed-in user. */
     public static function edit(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

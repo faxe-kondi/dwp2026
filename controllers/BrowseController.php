@@ -1,6 +1,7 @@
 <?php
 class BrowseController
 {
+    /** Load and render the paginated, sortable post overview. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

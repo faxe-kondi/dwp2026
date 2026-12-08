@@ -1,6 +1,7 @@
 <?php
 class AboutController
 {
+    /** Load and render the public About page. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/models/SiteSettings.php';

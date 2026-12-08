@@ -1,6 +1,7 @@
 <?php
 class ModerateReportController
 {
+    /** Apply an authorized action to a reported subject. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

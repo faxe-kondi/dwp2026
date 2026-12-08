@@ -1,6 +1,7 @@
 <?php
 class LikedController
 {
+    /** Display posts liked by the signed-in user. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/controllers/ProfilePageContext.php';

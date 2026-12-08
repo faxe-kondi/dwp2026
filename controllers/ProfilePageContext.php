@@ -1,6 +1,7 @@
 <?php
 class ProfilePageContext
 {
+    /** Load the common profile data for the signed-in user's account pages. */
     public static function loadOwnProfile(): array
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

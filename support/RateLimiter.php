@@ -5,12 +5,14 @@ class RateLimitException extends RuntimeException
 {
     private int $retryAfter;
 
+    /** Create a rate-limit exception with its retry delay. */
     public function __construct(int $retryAfter, string $message)
     {
         parent::__construct($message);
         $this->retryAfter = $retryAfter;
     }
 
+    /** Return the number of seconds until the action may be retried. */
     public function retryAfter(): int
     {
         return $this->retryAfter;
@@ -19,11 +21,13 @@ class RateLimitException extends RuntimeException
 
 class RateLimiter
 {
+    /** Derive a stable hash key for an action and subject. */
     private static function bucketKey(string $action, string $subject): string
     {
         return hash('sha256', $action . "\0" . $subject);
     }
 
+    /** Record an attempt and return its current count and elapsed time. */
     private static function recordAttempt(
         string $action,
         string $subject,
@@ -80,6 +84,7 @@ class RateLimiter
         ];
     }
 
+    /** Record an action attempt and return its remaining wait time if limited. */
     public static function consume(string $action, string $subject, int $limit, int $windowSeconds): int
     {
         $state = self::recordAttempt($action, $subject, $limit, $windowSeconds);
@@ -88,6 +93,7 @@ class RateLimiter
             : 0;
     }
 
+    /** Check whether an action is currently rate-limited without recording an attempt. */
     public static function check(string $action, string $subject, int $limit, int $windowSeconds): int
     {
         if ($limit < 1 || $windowSeconds < 1) {
@@ -109,6 +115,7 @@ class RateLimiter
         return max(1, $windowSeconds - (int) $row['elapsed_seconds']);
     }
 
+    /** Record a failed attempt and return its remaining wait time if limited. */
     public static function recordFailure(string $action, string $subject, int $limit, int $windowSeconds): int
     {
         $state = self::recordAttempt($action, $subject, $limit, $windowSeconds);
@@ -117,6 +124,7 @@ class RateLimiter
             : 0;
     }
 
+    /** Clear the stored rate-limit state for an action and subject. */
     public static function clear(string $action, string $subject): void
     {
         $stmt = Database::connect()->prepare(
@@ -125,6 +133,7 @@ class RateLimiter
         $stmt->execute([self::bucketKey($action, $subject), $action]);
     }
 
+    /** Format a wait duration as a human-readable number of minutes. */
     public static function formatWait(int $seconds): string
     {
         $minutes = max(1, (int) ceil($seconds / 60));

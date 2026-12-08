@@ -1,6 +1,7 @@
 <?php
 class LogoutController
 {
+    /** End the current user's session. */
     public static function logout(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

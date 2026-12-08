@@ -1,6 +1,7 @@
 <?php
 class ReportDetailsController
 {
+    /** Display reports and moderation options for one subject. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

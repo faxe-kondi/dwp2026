@@ -3,6 +3,7 @@ require_once __DIR__ . '/../db.php';
 
 class Moderation
 {
+    /** Ban or unban a user after checking the actor's moderation permissions. */
     public static function setUserBanned(int $actorId, int $targetId, bool $banned, string $reason = ''): void
     {
         if ($targetId === $actorId) {

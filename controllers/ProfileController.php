@@ -1,6 +1,7 @@
 <?php
 class ProfileController
 {
+    /** Load and render a public profile or the signed-in user's profile. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

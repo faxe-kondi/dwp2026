@@ -9,6 +9,7 @@ class ReportModeration
         'comments' => 'target_comment_id',
     ];
 
+    /** Count report subjects that have reached the threshold since review. */
     public static function getUnreadSubjectCounts(int $userId, int $threshold = 3): array
     {
         $pdo = Database::connect();
@@ -40,6 +41,7 @@ class ReportModeration
         return $counts;
     }
 
+    /** Record when a moderator last reviewed a report category. */
     public static function markCategoryChecked(int $userId, string $category): void
     {
         if (!isset(self::MODERATION_CATEGORIES[$category])) {
@@ -54,6 +56,7 @@ class ReportModeration
         $stmt->execute([$userId, $category]);
     }
 
+    /** Return paginated subjects with at least the requested report threshold. */
     public static function getFlaggedSubjects(
         string $category,
         int $threshold = 3,
@@ -144,6 +147,7 @@ class ReportModeration
         return ['items' => $stmt->fetchAll(), 'total' => $total];
     }
 
+    /** Load a reported subject and all reports filed against it. */
     public static function getSubjectReports(string $category, int $subjectId): array
     {
         if (!isset(self::MODERATION_CATEGORIES[$category]) || $subjectId < 1) {
@@ -196,6 +200,7 @@ class ReportModeration
         return ['subject' => $subject, 'reports' => $stmt->fetchAll()];
     }
 
+    /** Apply an authorized moderation action and clear resolved reports. */
     public static function moderateSubject(
         int $actorId,
         string $category,

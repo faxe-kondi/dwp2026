@@ -3,6 +3,7 @@ require_once __DIR__ . '/../db.php';
 
 class Post
 {
+    /** Set or clear a post pin, optionally requiring ownership of the post. */
     private static function setPin(int $id, string $column, bool $pinned, ?int $ownerId = null): bool
     {
         if (!in_array($column, ['front_pinned_at', 'profile_pinned_at'], true)) {
@@ -42,16 +43,19 @@ class Post
         }
     }
 
+    /** Set or clear the homepage pin on a post. */
     public static function setFrontPinned(int $id, bool $pinned): bool
     {
         return self::setPin($id, 'front_pinned_at', $pinned);
     }
 
+    /** Set or clear a profile pin on a post owned by the given user. */
     public static function setProfilePinnedOwned(int $id, int $userId, bool $pinned): bool
     {
         return self::setPin($id, 'profile_pinned_at', $pinned, $userId);
     }
 
+    /** Insert a post and return its database ID. */
     public static function create(int $userId, string $filename, string $title, ?string $caption): int
     {
         $pdo = Database::connect();
@@ -61,6 +65,7 @@ class Post
     }
 
 
+    /** Find a non-banned post with engagement counts and the viewer's like state. */
     public static function findById(int $id, ?int $viewerId = null): ?array
     {
         $pdo = Database::connect();
@@ -86,6 +91,7 @@ class Post
         return $row ?: null;
     }
 
+    /** List visible posts belonging to one user. */
     public static function findByUser(int $userId): array
     {
         $pdo = Database::connect();
@@ -107,6 +113,7 @@ class Post
         return $stmt->fetchAll();
     }
 
+    /** Search visible posts and return a bounded page of matching results. */
     public static function search(
         string $query,
         ?int $viewerId = null,
@@ -153,6 +160,7 @@ class Post
         return $stmt->fetchAll();
     }
 
+    /** Count visible posts matching a search query. */
     public static function countSearchResults(string $query, ?int $viewerId = null): int
     {
         $pdo = Database::connect();
@@ -180,6 +188,7 @@ class Post
         return (int) $stmt->fetchColumn();
     }
 
+    /** List posts liked by a user, excluding blocked or banned authors. */
     public static function findLikedByUser(int $userId): array
     {
         $pdo = Database::connect();
@@ -207,6 +216,7 @@ class Post
         return $stmt->fetchAll();
     }
 
+    /** Rank posts by the likes they received in the last 48 hours. */
     public static function findHot(?int $viewerId = null): array
     {
         return self::findFeed(
@@ -222,6 +232,7 @@ class Post
         );
     }
 
+    /** Find the newest visible posts for the homepage feed. */
     public static function findNewest(?int $viewerId = null): array
     {
         return self::findFeed(
@@ -230,6 +241,7 @@ class Post
         );
     }
 
+    /** Count non-banned posts, excluding authors blocked by either side when a viewer is supplied. */
     public static function countAll(?int $viewerId = null): int
     {
         $pdo = Database::connect();
@@ -250,6 +262,7 @@ class Post
         return (int) $pdo->query($sql)->fetchColumn();
     }
 
+    /** Return a sorted, paginated page of visible posts. */
     public static function findBrowsePage(
         int $limit,
         int $offset,
@@ -287,6 +300,7 @@ class Post
         );
     }
 
+    /** Find posts currently pinned to the homepage. */
     public static function findFrontPinned(?int $viewerId = null): array
     {
         return self::findFeed(
@@ -298,6 +312,7 @@ class Post
         );
     }
 
+    /** Build a filtered post feed using the supplied ordering and joins. */
     private static function findFeed(
         string $feedSql,
         ?int $viewerId,
@@ -355,6 +370,7 @@ class Post
         return $stmt->fetchAll();
     }
 
+    /** Update the title, caption, or image of a post owned by the user. */
     public static function updateOwned(
         int $id,
         int $userId,
@@ -388,6 +404,7 @@ class Post
         }
     }
 
+    /** Delete a user's post and return its image filename when found. */
     public static function deleteOwned(int $id, int $userId): ?string
     {
         $pdo = Database::connect();
@@ -414,6 +431,7 @@ class Post
         }
     }
 
+    /** Delete a post for a moderation workflow and return its image filename when found. */
     public static function deleteByModerator(int $id): ?string
     {
         $pdo = Database::connect();
@@ -440,6 +458,7 @@ class Post
         }
     }
 
+    /** Toggle a user's like on a post and return the updated like count. */
     public static function toggleLike(int $postId, int $userId): ?array
     {
         $pdo = Database::connect();

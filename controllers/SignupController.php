@@ -1,6 +1,7 @@
 <?php
 class SignupController
 {
+    /** Render the signup form and create an account from valid submissions. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

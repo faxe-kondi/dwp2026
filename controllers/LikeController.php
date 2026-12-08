@@ -1,6 +1,7 @@
 <?php
 class LikeController
 {
+    /** Apply the signed-in user's like or unlike action. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

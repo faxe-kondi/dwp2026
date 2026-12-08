@@ -1,6 +1,7 @@
 <?php
 class SearchController
 {
+    /** Search users, posts, or comments and render the matching results. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

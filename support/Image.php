@@ -4,6 +4,7 @@ class PostImage
     private const SIZE = 1200;
     private const WEBP_QUALITY = 82;
 
+    /** Decode, orient, crop, and save an image as a square WebP file. */
     public static function saveSquare(string $sourcePath, string $destinationPath): void
     {
         if (!extension_loaded('gd') || !function_exists('imagewebp')) {
@@ -81,6 +82,7 @@ class PostImage
         }
     }
 
+    /** Apply the EXIF orientation transform to a decoded JPEG image. */
     private static function applyExifOrientation(&$image, string $sourcePath, string $mime): void
     {
         if ($mime !== 'image/jpeg' || !function_exists('exif_read_data')) {
@@ -132,6 +134,7 @@ class PostImage
         }
     }
 
+    /** Ensure the requested source image can be processed within memory limits. */
     private static function ensureMemoryAvailable(int $width, int $height): void
     {
         $limit = trim((string) ini_get('memory_limit'));

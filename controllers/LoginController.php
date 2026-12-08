@@ -1,6 +1,7 @@
 <?php
 class LoginController
 {
+    /** Render the login form and authenticate submitted credentials. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

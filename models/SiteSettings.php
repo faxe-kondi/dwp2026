@@ -5,6 +5,7 @@ class SiteSettings
 {
     private static ?array $settings = null;
 
+    /** Return a site setting from the cached database settings. */
     public static function get(string $key): string
     {
         if (self::$settings === null) {
@@ -20,6 +21,7 @@ class SiteSettings
         return (string) (self::$settings[$key] ?? '');
     }
 
+    /** Return a valid color setting or the supplied fallback. */
     public static function getColor(string $key, string $fallback): string
     {
         $color = self::get($key);
@@ -28,6 +30,7 @@ class SiteSettings
             : $fallback;
     }
 
+    /** Count visible posts, members, and comments for the About page. */
     public static function getAboutStats(): array
     {
         $stmt = Database::connect()->query(
@@ -55,6 +58,7 @@ class SiteSettings
         ];
     }
 
+    /** Persist multiple settings atomically and clear the settings cache. */
     public static function updateMany(array $settings): void
     {
         $pdo = Database::connect();

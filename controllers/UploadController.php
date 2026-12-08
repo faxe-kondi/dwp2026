@@ -1,6 +1,7 @@
 <?php
 class UploadController
 {
+    /** Render the upload form and create a post from a signed-in user's submission. */
     public static function show(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

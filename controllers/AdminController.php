@@ -1,6 +1,7 @@
 <?php
 class AdminController
 {
+    /** Display and update owner-only site settings. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

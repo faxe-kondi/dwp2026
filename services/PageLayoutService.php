@@ -4,6 +4,7 @@ require_once __DIR__ . '/../models/SiteSettings.php';
 
 class PageLayoutService
 {
+    /** Load shared layout data such as theme colors, contact details, and reports. */
     public static function getData(): array
     {
         $auth = $GLOBALS['auth'];

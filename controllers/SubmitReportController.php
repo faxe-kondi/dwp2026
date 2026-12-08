@@ -1,6 +1,7 @@
 <?php
 class SubmitReportController
 {
+    /** Validate and store a report submitted by a signed-in user. */
     public static function handle(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';

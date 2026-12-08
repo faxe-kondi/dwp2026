@@ -1,6 +1,7 @@
 <?php
 class ReportsController
 {
+    /** List reported subjects for moderators and the site owner. */
     public static function index(): void
     {
         require_once dirname(__DIR__) . '/support/Auth.php';
