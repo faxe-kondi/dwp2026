@@ -68,16 +68,15 @@ class Post
             'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
-                    (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments
-                     WHERE comments.post_id = posts.id
-                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     EXISTS (
                         SELECT 1 FROM likes
                         WHERE likes.post_id = posts.id AND likes.user_id = ?
                     ) AS liked_by_viewer
              FROM posts
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              WHERE posts.id = ?
                AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
              LIMIT 1'
@@ -94,13 +93,12 @@ class Post
             'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
-                    (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments
-                     WHERE comments.post_id = posts.id
-                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     0 AS liked_by_viewer
              FROM posts
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              WHERE posts.user_id = ?
                AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
              ORDER BY (posts.profile_pinned_at IS NULL) ASC, posts.profile_pinned_at DESC, posts.created_at DESC'
@@ -125,16 +123,15 @@ class Post
         $sql = 'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                        posts.front_pinned_at, posts.profile_pinned_at,
                        users.username, users.avatar,
-                       (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                       (SELECT COUNT(*) FROM comments
-                        WHERE comments.post_id = posts.id
-                          AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
+                       engagement.like_count AS likes,
+                       engagement.comment_count AS comment_count,
                        EXISTS (
                            SELECT 1 FROM likes
                            WHERE likes.post_id = posts.id AND likes.user_id = ?
                        ) AS liked_by_viewer
                 FROM posts
                 JOIN users ON users.id = posts.user_id
+                JOIN post_engagement AS engagement ON engagement.post_id = posts.id
                 WHERE (posts.title LIKE ? ESCAPE \'!\' OR posts.caption LIKE ? ESCAPE \'!\')
                   AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = users.id)';
         $params = [$viewerId ?? 0, $searchTerm, $searchTerm];
@@ -190,14 +187,13 @@ class Post
             'SELECT posts.id, posts.user_id, posts.filename, posts.title, posts.caption, posts.created_at,
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
-                    (SELECT COUNT(*) FROM likes AS all_likes WHERE all_likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments
-                     WHERE comments.post_id = posts.id
-                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     1 AS liked_by_viewer
              FROM likes
              JOIN posts ON posts.id = likes.post_id
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              WHERE likes.user_id = ?
                AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
                AND NOT EXISTS (
@@ -343,16 +339,15 @@ class Post
                     posts.front_pinned_at, posts.profile_pinned_at,
                     users.username, users.avatar,
                     ' . ($includeHotLikes ? 'recent_likes.hot_likes' : '0') . ' AS hot_likes,
-                    (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) AS likes,
-                    (SELECT COUNT(*) FROM comments
-                     WHERE comments.post_id = posts.id
-                       AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)) AS comment_count,
+                    engagement.like_count AS likes,
+                    engagement.comment_count AS comment_count,
                     EXISTS (
                         SELECT 1 FROM likes
                         WHERE likes.post_id = posts.id AND likes.user_id = ?
                     ) AS liked_by_viewer
              FROM posts
              JOIN users ON users.id = posts.user_id
+             JOIN post_engagement AS engagement ON engagement.post_id = posts.id
              ' . $feedSql
             . ($limit === null ? '' : ' LIMIT ' . $limit . ' OFFSET ' . $offset)
         );

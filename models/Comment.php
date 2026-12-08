@@ -18,23 +18,18 @@ class Comment
         $pdo = Database::connect();
         $searchTerm = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         $sql = 'SELECT comments.id, comments.post_id, comments.content, comments.created_at,
-                       posts.title, post_users.username AS post_username,
-                       comment_users.id AS user_id, comment_users.username, comment_users.avatar
-                FROM comments
-                JOIN posts ON posts.id = comments.post_id
-                JOIN users AS post_users ON post_users.id = posts.user_id
-                JOIN users AS comment_users ON comment_users.id = comments.user_id
-                WHERE comments.content LIKE ? ESCAPE \'!\'
-                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = post_users.id)
-                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comment_users.id)';
+                       comments.title, comments.post_username,
+                       comments.user_id, comments.username, comments.avatar
+                FROM comment_feed AS comments
+                WHERE comments.content LIKE ? ESCAPE \'!\'';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {
             $sql .= '
                 AND NOT EXISTS (
                     SELECT 1 FROM blocks
-                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id IN (posts.user_id, comments.user_id))
-                       OR (blocks.blocked_id = ? AND blocks.blocker_id IN (posts.user_id, comments.user_id))
+                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id IN (comments.post_user_id, comments.user_id))
+                       OR (blocks.blocked_id = ? AND blocks.blocker_id IN (comments.post_user_id, comments.user_id))
                 )';
             $params[] = $viewerId;
             $params[] = $viewerId;
@@ -51,21 +46,16 @@ class Comment
         $pdo = Database::connect();
         $searchTerm = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         $sql = 'SELECT COUNT(*)
-                FROM comments
-                JOIN posts ON posts.id = comments.post_id
-                JOIN users AS post_users ON post_users.id = posts.user_id
-                JOIN users AS comment_users ON comment_users.id = comments.user_id
-                WHERE comments.content LIKE ? ESCAPE \'!\'
-                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = post_users.id)
-                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comment_users.id)';
+                FROM comment_feed AS comments
+                WHERE comments.content LIKE ? ESCAPE \'!\'';
         $params = [$searchTerm];
 
         if ($viewerId !== null) {
             $sql .= '
                 AND NOT EXISTS (
                     SELECT 1 FROM blocks
-                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id IN (posts.user_id, comments.user_id))
-                       OR (blocks.blocked_id = ? AND blocks.blocker_id IN (posts.user_id, comments.user_id))
+                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id IN (comments.post_user_id, comments.user_id))
+                       OR (blocks.blocked_id = ? AND blocks.blocker_id IN (comments.post_user_id, comments.user_id))
                 )';
             $params[] = $viewerId;
             $params[] = $viewerId;
@@ -133,15 +123,10 @@ class Comment
     {
         $pdo = Database::connect();
         $stmt = $pdo->prepare(
-            'SELECT comments.id, comments.user_id, comments.content, comments.created_at,
-                    users.username, users.avatar
-             FROM comments
-             JOIN posts ON posts.id = comments.post_id
-             JOIN users ON users.id = comments.user_id
-             WHERE comments.post_id = ?
-               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comments.user_id)
-               AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = posts.user_id)
-             ORDER BY comments.created_at ASC, comments.id ASC'
+            'SELECT id, user_id, content, created_at, username, avatar
+             FROM comment_feed
+             WHERE post_id = ?
+             ORDER BY created_at ASC, id ASC'
         );
         $stmt->execute([$postId]);
         return $stmt->fetchAll();
@@ -155,22 +140,16 @@ class Comment
 
         $pdo = Database::connect();
         $sql = 'SELECT comments.id, comments.post_id, comments.content, comments.created_at,
-                       posts.title,
-                       comment_users.id AS user_id, comment_users.username, comment_users.avatar
-                FROM comments
-                JOIN posts ON posts.id = comments.post_id
-                JOIN users AS post_users ON post_users.id = posts.user_id
-                JOIN users AS comment_users ON comment_users.id = comments.user_id
-                WHERE NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = post_users.id)
-                  AND NOT EXISTS (SELECT 1 FROM user_bans WHERE user_id = comment_users.id)';
+                       comments.title, comments.user_id, comments.username, comments.avatar
+                FROM comment_feed AS comments';
         $params = [];
 
         if ($viewerId !== null) {
             $sql .= '
-                AND NOT EXISTS (
+                WHERE NOT EXISTS (
                     SELECT 1 FROM blocks
-                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id IN (posts.user_id, comments.user_id))
-                       OR (blocks.blocked_id = ? AND blocks.blocker_id IN (posts.user_id, comments.user_id))
+                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id IN (comments.post_user_id, comments.user_id))
+                       OR (blocks.blocked_id = ? AND blocks.blocker_id IN (comments.post_user_id, comments.user_id))
                 )';
             $params[] = $viewerId;
             $params[] = $viewerId;
